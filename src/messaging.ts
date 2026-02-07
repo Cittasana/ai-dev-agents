@@ -10,6 +10,7 @@ import { messageQueue } from './messages.js';
 import { teamRegistry } from './team.js';
 import { shutdownManager } from './lifecycle.js';
 import { ValidationManager } from './learning.js';
+import { planApprovalManager } from './planning.js';
 
 /**
  * MessageRouter extends Phase 2 MessageQueue functionality
@@ -186,23 +187,38 @@ class MessageRouter {
 
   /**
    * Route plan approval response to recipient
+   * Queries PlanApprovalManager to find original submitter if needed
    */
   private routePlanApprovalResponse(message: StructuredMessage): void {
-    if (!message.to) {
+    if (!message.requestId) {
       console.error(JSON.stringify({
         action: 'routing_failed',
         type: 'PLAN_APPROVAL_RESPONSE',
-        reason: 'recipient_missing'
+        reason: 'requestId_missing'
       }));
       return;
     }
 
-    messageQueue.send(message.from, message.to, this.formatMessageForDelivery(message));
+    // Get plan submission to find original submitter
+    const plan = planApprovalManager.getPlanByRequestId(message.requestId);
+    if (!plan) {
+      console.error(JSON.stringify({
+        action: 'routing_failed',
+        type: 'PLAN_APPROVAL_RESPONSE',
+        reason: 'plan_not_found',
+        requestId: message.requestId
+      }));
+      return;
+    }
+
+    // Deliver response to original submitter
+    const recipient = message.to || plan.teammateId;
+    messageQueue.send(message.from, recipient, this.formatMessageForDelivery(message));
 
     console.error(JSON.stringify({
       action: 'plan_approval_response_routed',
       from: message.from,
-      to: message.to,
+      to: recipient,
       requestId: message.requestId,
       approved: message.approve
     }));
