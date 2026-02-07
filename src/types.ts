@@ -67,4 +67,16 @@ export interface MemoryEntry {
   updatedBy: string;
 }
 
+/**
+ * Message for inter-agent communication (Phase 2)
+ */
+export interface Message {
+  id: string;
+  from: string;
+  to: string;
+  content: string;
+  timestamp: string;
+  read: boolean;
+}
+
 // More types will be added in subsequent phases
