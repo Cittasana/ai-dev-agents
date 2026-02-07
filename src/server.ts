@@ -15,6 +15,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { ListResourcesRequestSchema, ReadResourceRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { getMemoryResources, readMemoryResource } from './memory.js';
 import { getTaskResources, readTaskResource } from './tasks.js';
+import { registerMessageTools } from './messages.js';
 
 /**
  * Server initialization placeholder
@@ -31,9 +32,9 @@ async function main() {
     },
     {
       capabilities: {
-        resources: {},  // Memory resources registered below
-        tools: {},      // Phase 2 Plan 3: messaging, task ops
-        prompts: {},    // Phase 2+: coordination patterns
+        resources: {},
+        tools: {},
+        prompts: {},
       },
     }
   );
@@ -65,14 +66,16 @@ async function main() {
 
   console.error('Memory and task resources registered');
 
-  // Phase 2: Register tools and prompts here
+  // Register message tools
+  registerMessageTools(server);
+  console.error('Message tools registered');
 
   console.error('AI Dev Agents MCP Server starting...');
 
   const transport = new StdioServerTransport();
   await server.connect(transport);
 
-  console.error('MCP Server ready');
+  console.error('MCP Server ready (memory resources, task resources, message tools)');
 }
 
 main().catch((error) => {
