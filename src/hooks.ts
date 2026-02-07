@@ -622,7 +622,7 @@ class HooksManager {
 export const hooksManager = HooksManager.getInstance();
 
 /**
- * MCP tool handler for checking quality gates
+ * MCP tool handler for checking quality gates (TeammateIdle)
  */
 export async function handleCheckQualityGate(args: { teammate_id: string; teammate_name: string }): Promise<HookResult> {
   try {
@@ -645,13 +645,45 @@ export async function handleCheckQualityGate(args: { teammate_id: string; teamma
 }
 
 /**
+ * MCP tool handler for checking task completion quality gates
+ */
+export async function handleCheckTaskQualityGate(args: {
+  teammate_id: string;
+  teammate_name: string;
+  task_id: string;
+  task_name: string;
+  task_metadata?: any;
+}): Promise<HookResult> {
+  try {
+    const manager = HooksManager.getInstance();
+
+    const context: HookContext = {
+      teammateId: args.teammate_id,
+      teammateName: args.teammate_name,
+      taskId: args.task_id,
+      taskName: args.task_name,
+      taskMetadata: args.task_metadata
+    };
+
+    const result = await manager.handleTaskCompleted(context);
+
+    return result;
+  } catch (error: any) {
+    return {
+      allowed: false,
+      reason: `Task quality gate check failed: ${error.message || 'Unknown error'}`
+    };
+  }
+}
+
+/**
  * Get hooks management tool definitions (for unified tool handler)
  */
 export function getHooksTools() {
   return [
     {
       name: 'check_quality_gate',
-      description: 'Check if teammate passes quality gates (tests, git status, type checking). Used before allowing teammate to go idle or complete work.',
+      description: 'Check if teammate passes quality gates for idle state (tests, git status, merge conflicts, type checking). Lighter checks for general work state.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -659,6 +691,34 @@ export function getHooksTools() {
           teammate_name: { type: 'string', description: 'Name of the teammate' }
         },
         required: ['teammate_id', 'teammate_name']
+      }
+    },
+    {
+      name: 'check_task_quality_gate',
+      description: 'Check if task passes quality gates before completion (includes teammate checks PLUS code review, commit format, task-specific verification). Stricter checks for task completion.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          teammate_id: { type: 'string', description: 'ID of teammate completing task' },
+          teammate_name: { type: 'string', description: 'Name of teammate' },
+          task_id: { type: 'string', description: 'ID of task being completed' },
+          task_name: { type: 'string', description: 'Name of task' },
+          task_metadata: {
+            type: 'object',
+            description: 'Optional task metadata with verification requirements',
+            properties: {
+              verification: {
+                type: 'object',
+                properties: {
+                  command: { type: 'string', description: 'Verification command to run' },
+                  requiresReview: { type: 'boolean', description: 'Whether task requires code review' },
+                  minimumApprovals: { type: 'number', description: 'Minimum approvals needed (default 1)' }
+                }
+              }
+            }
+          }
+        },
+        required: ['teammate_id', 'teammate_name', 'task_id', 'task_name']
       }
     }
   ];
@@ -677,6 +737,19 @@ export async function callHooksTool(name: string, args: any) {
           text: JSON.stringify({
             allowed: result.allowed,
             reason: result.reason || 'All quality checks passed'
+          }, null, 2)
+        }]
+      };
+    }
+
+    case 'check_task_quality_gate': {
+      const result = await handleCheckTaskQualityGate(args);
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            allowed: result.allowed,
+            reason: result.reason || 'All task quality checks passed'
           }, null, 2)
         }]
       };
