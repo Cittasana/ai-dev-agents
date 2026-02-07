@@ -6,6 +6,7 @@
  */
 
 import { TeamConfig, TeamMember, TeamMemberStatus, SpawnTeammateParams } from './types.js';
+import { roleRegistry } from './roles.js';
 
 /**
  * Singleton registry for team and teammate state tracking
@@ -180,14 +181,26 @@ export function spawnTeammateTool(params: SpawnTeammateParams): { success: boole
       return { success: false, error: 'Teammate name is required' };
     }
 
-    if (!params.prompt || params.prompt.trim() === '') {
-      return { success: false, error: 'Spawn prompt is required' };
-    }
-
     // Verify team exists
     const team = teamRegistry.getTeam(params.teamName);
     if (!team) {
       return { success: false, error: `Team not found: ${params.teamName}` };
+    }
+
+    // Auto-generate prompt from role if role provided and prompt is empty
+    let finalPrompt = params.prompt;
+    if (params.role && (!params.prompt || params.prompt.trim() === '')) {
+      finalPrompt = roleRegistry.getDefaultSpawnPrompt(params.role, params.teamName);
+      console.error(JSON.stringify({
+        action: 'auto_prompt_generated',
+        role: params.role,
+        teamName: params.teamName
+      }));
+    }
+
+    // Validate final prompt exists
+    if (!finalPrompt || finalPrompt.trim() === '') {
+      return { success: false, error: 'Spawn prompt is required (provide prompt or role)' };
     }
 
     // Check for duplicate teammate name
@@ -214,6 +227,7 @@ export function spawnTeammateTool(params: SpawnTeammateParams): { success: boole
       result: 'success',
       teamName: params.teamName,
       name: params.name,
+      role: params.role || 'custom',
       agentType: member.agentType,
       note: 'Registry entry created with "spawning" status. Actual Task tool integration pending Phase 3 integration testing.'
     }));
@@ -251,15 +265,20 @@ export function getTeamTools() {
         properties: {
           teamName: { type: 'string', description: 'Name of the team to join' },
           name: { type: 'string', description: 'Unique name for this teammate' },
+          role: {
+            type: 'string',
+            enum: ['pm', 'architect', 'developer', 'qa', 'security'],
+            description: 'Role persona (auto-generates spawn prompt if prompt not provided)'
+          },
           subagentType: {
             type: 'string',
             description: 'Type of agent (general-purpose, Explore, Plan, Bash, etc.)',
             default: 'general-purpose'
           },
-          prompt: { type: 'string', description: 'Spawn instructions defining role and tasks' },
+          prompt: { type: 'string', description: 'Spawn instructions defining role and tasks (optional if role provided)' },
           runInBackground: { type: 'boolean', description: 'Run teammate in background', default: true }
         },
-        required: ['teamName', 'name', 'prompt']
+        required: ['teamName', 'name']
       }
     }
   ];
@@ -288,6 +307,7 @@ export async function callTeamTool(name: string, args: any) {
       const params: SpawnTeammateParams = {
         teamName: args.teamName,
         name: args.name,
+        role: args.role,
         subagentType: args.subagentType,
         prompt: args.prompt,
         runInBackground: args.runInBackground
