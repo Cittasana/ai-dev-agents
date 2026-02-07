@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "memory": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-memory"]
+    },
+    "ai-dev-agents": {
+      "command": "node",
+      "args": ["dist/index.js"]
+    }
+  }
+}

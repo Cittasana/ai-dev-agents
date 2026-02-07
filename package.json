@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.26.0",
+    "@modelcontextprotocol/server-memory": "^2026.1.26",
     "dotenv": "^17.2.4"
   }
 }
