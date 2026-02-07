@@ -12,7 +12,9 @@
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { registerMemoryResources } from './memory.js';
+import { ListResourcesRequestSchema, ReadResourceRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { getMemoryResources, readMemoryResource } from './memory.js';
+import { getTaskResources, readTaskResource } from './tasks.js';
 
 /**
  * Server initialization placeholder
@@ -36,9 +38,32 @@ async function main() {
     }
   );
 
-  // Register memory resources
-  registerMemoryResources(server);
-  console.error('Memory resources registered');
+  // Register unified resource handlers for memory and tasks
+  server.setRequestHandler(ListResourcesRequestSchema, async () => {
+    const memoryResources = getMemoryResources();
+    const taskResources = getTaskResources();
+    return {
+      resources: [...memoryResources, ...taskResources]
+    };
+  });
+
+  server.setRequestHandler(ReadResourceRequestSchema, async (request: any) => {
+    const uri = request.params.uri;
+
+    if (uri.startsWith('memory:///')) {
+      return {
+        contents: [readMemoryResource(uri)]
+      };
+    } else if (uri.startsWith('tasks:///')) {
+      return {
+        contents: [readTaskResource(uri)]
+      };
+    } else {
+      throw new Error(`Unknown resource URI: ${uri}`);
+    }
+  });
+
+  console.error('Memory and task resources registered');
 
   // Phase 2: Register tools and prompts here
 
