@@ -1,4 +1,4 @@
-import { KnowledgeCategory, LearningEntity, LearningRelation, PersistedLearningEntry, LoadOptions } from './types.js';
+import { KnowledgeCategory, LearningEntity, LearningRelation, PersistedLearningEntry, LoadOptions, ValidationState, LearningProposal, ValidationResult } from './types.js';
 import fs from 'fs';
 import path from 'path';
 import { promisify } from 'util';
@@ -206,3 +206,169 @@ export class LearningHelper {
 }
 
 export const learningHelper = new LearningHelper();
+
+/**
+ * ValidationManager - Consensus validation workflow for learning patterns
+ * Phase 5 Wave 3: Prevent single-agent bias by requiring team validation
+ */
+export class ValidationManager {
+  private static proposals = new Map<string, LearningProposal>();
+  private static readonly DEFAULT_THRESHOLD = 2;
+
+  /**
+   * Create a new learning proposal for team validation
+   */
+  static proposePattern(
+    category: KnowledgeCategory,
+    entity: LearningEntity,
+    proposer: string,
+    requiredValidators: number = this.DEFAULT_THRESHOLD
+  ): LearningProposal {
+    const proposal: LearningProposal = {
+      id: `proposal-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      category,
+      entity,
+      state: 'proposed',
+      proposedBy: proposer,
+      proposedAt: new Date().toISOString(),
+      validators: [],
+      rejectors: [],
+      rejectionReasons: [],
+      requiredValidators
+    };
+
+    this.proposals.set(proposal.id, proposal);
+    return proposal;
+  }
+
+  /**
+   * Validate a proposal (teammate approves)
+   */
+  static validateProposal(
+    proposalId: string,
+    validator: string
+  ): ValidationResult {
+    const proposal = this.proposals.get(proposalId);
+    if (!proposal) {
+      return {
+        approved: false,
+        newState: 'proposed',
+        message: `Proposal ${proposalId} not found`
+      };
+    }
+
+    // Cannot validate own proposal
+    if (validator === proposal.proposedBy) {
+      return {
+        approved: false,
+        newState: proposal.state,
+        message: 'Cannot validate your own proposal'
+      };
+    }
+
+    // Already validated by this teammate
+    if (proposal.validators.includes(validator)) {
+      return {
+        approved: false,
+        newState: proposal.state,
+        message: 'You already validated this proposal'
+      };
+    }
+
+    // Cannot validate if already rejected
+    if (proposal.state === 'rejected') {
+      return {
+        approved: false,
+        newState: 'rejected',
+        message: 'Proposal was rejected'
+      };
+    }
+
+    // Add validator
+    proposal.validators.push(validator);
+    proposal.state = 'validating';
+
+    // Check if threshold met
+    if (proposal.validators.length >= proposal.requiredValidators) {
+      proposal.state = 'validated';
+      return {
+        approved: true,
+        newState: 'validated',
+        message: `Validation threshold met (${proposal.validators.length}/${proposal.requiredValidators})`
+      };
+    }
+
+    return {
+      approved: true,
+      newState: 'validating',
+      message: `Validated (${proposal.validators.length}/${proposal.requiredValidators})`
+    };
+  }
+
+  /**
+   * Reject a proposal (teammate disagrees)
+   */
+  static rejectProposal(
+    proposalId: string,
+    rejector: string,
+    reason: string
+  ): ValidationResult {
+    const proposal = this.proposals.get(proposalId);
+    if (!proposal) {
+      return {
+        approved: false,
+        newState: 'proposed',
+        message: `Proposal ${proposalId} not found`
+      };
+    }
+
+    if (proposal.state === 'persisted') {
+      return {
+        approved: false,
+        newState: 'persisted',
+        message: 'Cannot reject - already persisted to Git'
+      };
+    }
+
+    proposal.rejectors.push(rejector);
+    proposal.rejectionReasons.push(reason);
+    proposal.state = 'rejected';
+
+    return {
+      approved: true,
+      newState: 'rejected',
+      message: `Proposal rejected: ${reason}`
+    };
+  }
+
+  /**
+   * Mark proposal as persisted to Git
+   */
+  static markPersisted(proposalId: string): void {
+    const proposal = this.proposals.get(proposalId);
+    if (proposal) {
+      proposal.state = 'persisted';
+    }
+  }
+
+  /**
+   * Get proposal by ID
+   */
+  static getProposal(proposalId: string): LearningProposal | undefined {
+    return this.proposals.get(proposalId);
+  }
+
+  /**
+   * Get all proposals (for reporting/debugging)
+   */
+  static getAllProposals(): LearningProposal[] {
+    return Array.from(this.proposals.values());
+  }
+
+  /**
+   * Get proposals by state
+   */
+  static getProposalsByState(state: ValidationState): LearningProposal[] {
+    return Array.from(this.proposals.values()).filter(p => p.state === state);
+  }
+}

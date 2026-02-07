@@ -204,4 +204,35 @@ export interface LoadOptions {
   since?: string;                     // ISO timestamp - only load entries after this
 }
 
+/**
+ * Validation states (Phase 5 - Wave 3)
+ */
+export type ValidationState = 'proposed' | 'validating' | 'validated' | 'rejected' | 'persisted';
+
+/**
+ * Proposal for team validation (Phase 5 - Wave 3)
+ */
+export interface LearningProposal {
+  id: string;                        // Unique proposal ID
+  category: KnowledgeCategory;
+  entity: LearningEntity;
+  state: ValidationState;
+  proposedBy: string;                // Teammate name
+  proposedAt: string;                // ISO timestamp
+  validators: string[];              // Teammates who validated
+  rejectors: string[];               // Teammates who rejected
+  rejectionReasons: string[];        // Why rejected
+  requiredValidators: number;        // Threshold (default: 2)
+  metadata?: Record<string, any>;
+}
+
+/**
+ * Validation result (Phase 5 - Wave 3)
+ */
+export interface ValidationResult {
+  approved: boolean;
+  newState: ValidationState;
+  message: string;
+}
+
 // More types will be added in subsequent phases
