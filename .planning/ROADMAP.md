@@ -1,0 +1,157 @@
+# Roadmap: AI Dev Agents
+
+## Overview
+
+Build an autonomous AI startup team using Claude Code Agent Teams architecture. The journey starts with enabling the experimental feature and building the MCP coordination layer, then implements the Team Lead and specialized teammate roles (PM, Architect, Devs, QA, Security). Add hybrid learning (MCP + Git), plan approval workflow, quality gates, and PR coordination. Finally, create a Skill for easy team spawning and comprehensive documentation for manual control. The system coordinates itself through shared task lists and inter-agent messaging, continuously improving through consensus-based learning.
+
+## Domain Expertise
+
+None (general software engineering project using Claude Code Agent Teams)
+
+## Phases
+
+- [ ] **Phase 1: Foundation & Setup** - Enable Agent Teams, scaffold MCP server, initialize project structure
+- [ ] **Phase 2: MCP Server Core** - Shared memory management, task list coordination, inter-agent messaging
+- [ ] **Phase 3: Team Lead Implementation** - Team spawning logic, delegate mode, teammate lifecycle management
+- [ ] **Phase 4: Specialized Teammate Roles** - PM, Architect, Developer, QA, Security personas with spawn prompts
+- [ ] **Phase 5: Hybrid Learning System** - MCP Memory integration, Git-based knowledge persistence, consensus validation
+- [ ] **Phase 6: Plan Approval Workflow** - Teammates in plan mode, Lead review/approval, feedback iteration
+- [ ] **Phase 7: Quality Gate Hooks** - TeammateIdle and TaskCompleted hooks with enforcement logic
+- [ ] **Phase 8: Feature Branch & PR Workflow** - Branch creation, peer review messaging, merge coordination
+- [ ] **Phase 9: Claude Code Skill** - /ai-dev-team skill with auto-spawn and config file handling
+- [ ] **Phase 10: CLAUDE.md Documentation** - Manual control instructions, advanced patterns, troubleshooting guide
+- [ ] **Phase 11: Multi-source Requirements** - BACKLOG.md + GitHub Issues integration, PM prioritization
+- [ ] **Phase 12: Integration & Polish** - File ownership strategy, graceful shutdown, end-to-end testing
+
+## Phase Details
+
+### Phase 1: Foundation & Setup
+**Goal**: Enable Agent Teams experimental feature, create MCP server skeleton, initialize project structure with package.json and TypeScript config
+**Depends on**: Nothing (first phase)
+**Research**: Unlikely (project setup, established patterns)
+**Plans**: TBD
+
+Plans:
+- [ ] (Plans will be defined during phase planning)
+
+### Phase 2: MCP Server Core
+**Goal**: Build custom MCP server handling shared memory, task list coordination beyond Agent Teams built-in capabilities, and inter-agent messaging infrastructure
+**Depends on**: Phase 1
+**Research**: Likely (new MCP server architecture)
+**Research topics**: MCP SDK/protocol documentation, MCP server scaffolding patterns, TypeScript MCP server implementation examples
+**Plans**: TBD
+
+Plans:
+- [ ] (Plans will be defined during phase planning)
+
+### Phase 3: Team Lead Implementation
+**Goal**: Implement Team Lead agent that spawns teammates, routes messages, operates in delegate mode (coordination only), and manages teammate lifecycle
+**Depends on**: Phase 2
+**Research**: Likely (Agent Teams API)
+**Research topics**: Claude Code Agent Teams spawn API (current docs), teammate management patterns, message routing implementation
+**Plans**: TBD
+
+Plans:
+- [ ] (Plans will be defined during phase planning)
+
+### Phase 4: Specialized Teammate Roles
+**Goal**: Define agent personas (PM cautious, Dev pragmatic, QA thorough, Security paranoid) with role-specific spawn prompts and behaviors
+**Depends on**: Phase 3
+**Research**: Unlikely (spawn prompts are internal configuration)
+**Plans**: TBD
+
+Plans:
+- [ ] (Plans will be defined during phase planning)
+
+### Phase 5: Hybrid Learning System
+**Goal**: Integrate MCP Memory for real-time coordination and Git-based persistent knowledge storage with consensus-based validation across multiple teammates
+**Depends on**: Phase 4
+**Research**: Likely (MCP Memory integration)
+**Research topics**: MCP Memory resource patterns, Git-based knowledge storage strategies, consensus validation implementation
+**Plans**: TBD
+
+Plans:
+- [ ] (Plans will be defined during phase planning)
+
+### Phase 6: Plan Approval Workflow
+**Goal**: Enable teammates to work in plan mode, submit plans to Team Lead for review, handle approval/rejection with feedback iteration
+**Depends on**: Phase 5
+**Research**: Unlikely (internal coordination logic)
+**Plans**: TBD
+
+Plans:
+- [ ] (Plans will be defined during phase planning)
+
+### Phase 7: Quality Gate Hooks
+**Goal**: Implement Claude Code hooks (TeammateIdle, TaskCompleted) that enforce quality standards, prevent completion on failing tests, and maintain code review requirements
+**Depends on**: Phase 6
+**Research**: Likely (hooks system)
+**Research topics**: Claude Code hooks API documentation, TeammateIdle hook patterns, TaskCompleted hook implementation
+**Plans**: TBD
+
+Plans:
+- [ ] (Plans will be defined during phase planning)
+
+### Phase 8: Feature Branch & PR Workflow
+**Goal**: Enable teammates to create feature branches, submit PRs, peer-review each other's code via direct messaging, and coordinate merges
+**Depends on**: Phase 7
+**Research**: Unlikely (established Git patterns)
+**Plans**: TBD
+
+Plans:
+- [ ] (Plans will be defined during phase planning)
+
+### Phase 9: Claude Code Skill
+**Goal**: Create /ai-dev-team skill that auto-spawns full team with predefined roles, reads .claude/ai-dev-team-config.json for customization
+**Depends on**: Phase 8
+**Research**: Likely (Skill format)
+**Research topics**: Claude Code skill structure and format, skill installation/distribution patterns, skill parameter handling
+**Plans**: TBD
+
+Plans:
+- [ ] (Plans will be defined during phase planning)
+
+### Phase 10: CLAUDE.md Documentation
+**Goal**: Write comprehensive CLAUDE.md with manual team control instructions, advanced usage patterns, troubleshooting guide for power users
+**Depends on**: Phase 9
+**Research**: Unlikely (documentation writing)
+**Plans**: TBD
+
+Plans:
+- [ ] (Plans will be defined during phase planning)
+
+### Phase 11: Multi-source Requirements
+**Goal**: Integrate BACKLOG.md parsing and GitHub Issues API, enable PM teammate to autonomously prioritize from multiple sources
+**Depends on**: Phase 10
+**Research**: Likely (GitHub API)
+**Research topics**: GitHub Issues API (current endpoints), BACKLOG.md parsing patterns, prioritization logic
+**Plans**: TBD
+
+Plans:
+- [ ] (Plans will be defined during phase planning)
+
+### Phase 12: Integration & Polish
+**Goal**: Implement file ownership strategy to avoid conflicts, graceful teammate shutdown with approval/reject, permission inheritance, comprehensive end-to-end testing
+**Depends on**: Phase 11
+**Research**: Unlikely (testing and refinement)
+**Plans**: TBD
+
+Plans:
+- [ ] (Plans will be defined during phase planning)
+
+## Progress
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Foundation & Setup | 0/TBD | Not started | - |
+| 2. MCP Server Core | 0/TBD | Not started | - |
+| 3. Team Lead Implementation | 0/TBD | Not started | - |
+| 4. Specialized Teammate Roles | 0/TBD | Not started | - |
+| 5. Hybrid Learning System | 0/TBD | Not started | - |
+| 6. Plan Approval Workflow | 0/TBD | Not started | - |
+| 7. Quality Gate Hooks | 0/TBD | Not started | - |
+| 8. Feature Branch & PR Workflow | 0/TBD | Not started | - |
+| 9. Claude Code Skill | 0/TBD | Not started | - |
+| 10. CLAUDE.md Documentation | 0/TBD | Not started | - |
+| 11. Multi-source Requirements | 0/TBD | Not started | - |
+| 12. Integration & Polish | 0/TBD | Not started | - |
