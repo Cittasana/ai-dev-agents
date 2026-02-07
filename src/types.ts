@@ -237,4 +237,23 @@ export interface ValidationResult {
   message: string;
 }
 
+/**
+ * Plan approval states (Phase 6 - Wave 1)
+ */
+export type PlanApprovalState = 'awaiting_review' | 'approved' | 'rejected';
+
+/**
+ * Plan submission for teammate review (Phase 6 - Wave 1)
+ */
+export interface PlanSubmission {
+  requestId: string;
+  teammateId: string;
+  planContent: string;
+  submittedAt: string;
+  state: PlanApprovalState;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  feedback?: string;
+}
+
 // More types will be added in subsequent phases
