@@ -50,89 +50,87 @@ class MessageQueue {
 
 export const messageQueue = new MessageQueue();
 
-export function registerMessageTools(server: any) {
-  // List available message tools
-  server.setRequestHandler(ListToolsRequestSchema, async () => {
-    return {
-      tools: [
-        {
-          name: 'send_message',
-          description: 'Send a message to another agent',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              from: { type: 'string', description: 'Sender agent ID' },
-              to: { type: 'string', description: 'Recipient agent ID' },
-              content: { type: 'string', description: 'Message content' }
-            },
-            required: ['from', 'to', 'content']
-          }
+/**
+ * Get message tool definitions (for unified tool handler)
+ */
+export function getMessageTools() {
+  return [
+    {
+      name: 'send_message',
+      description: 'Send a message to another agent',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          from: { type: 'string', description: 'Sender agent ID' },
+          to: { type: 'string', description: 'Recipient agent ID' },
+          content: { type: 'string', description: 'Message content' }
         },
-        {
-          name: 'get_inbox',
-          description: 'Get messages for an agent',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              agentId: { type: 'string', description: 'Agent ID' },
-              unreadOnly: { type: 'boolean', description: 'Show only unread messages', default: false }
-            },
-            required: ['agentId']
-          }
+        required: ['from', 'to', 'content']
+      }
+    },
+    {
+      name: 'get_inbox',
+      description: 'Get messages for an agent',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          agentId: { type: 'string', description: 'Agent ID' },
+          unreadOnly: { type: 'boolean', description: 'Show only unread messages', default: false }
         },
-        {
-          name: 'mark_read',
-          description: 'Mark a message as read',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              agentId: { type: 'string', description: 'Agent ID' },
-              messageId: { type: 'string', description: 'Message ID' }
-            },
-            required: ['agentId', 'messageId']
-          }
-        }
-      ]
-    };
-  });
-
-  // Handle tool calls
-  server.setRequestHandler(CallToolRequestSchema, async (request: any) => {
-    const { name, arguments: args } = request.params;
-
-    switch (name) {
-      case 'send_message': {
-        const message = messageQueue.send(args.from, args.to, args.content);
-        return {
-          content: [{
-            type: 'text',
-            text: `Message sent: ${message.id}`
-          }]
-        };
+        required: ['agentId']
       }
-
-      case 'get_inbox': {
-        const messages = messageQueue.getInbox(args.agentId, args.unreadOnly);
-        return {
-          content: [{
-            type: 'text',
-            text: JSON.stringify(messages, null, 2)
-          }]
-        };
+    },
+    {
+      name: 'mark_read',
+      description: 'Mark a message as read',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          agentId: { type: 'string', description: 'Agent ID' },
+          messageId: { type: 'string', description: 'Message ID' }
+        },
+        required: ['agentId', 'messageId']
       }
-
-      case 'mark_read': {
-        const success = messageQueue.markRead(args.agentId, args.messageId);
-        return {
-          content: [{
-            type: 'text',
-            text: success ? 'Message marked as read' : 'Message not found'
-          }]
-        };
-      }
-
-      default:
-        throw new Error(`Unknown tool: ${name}`);
     }
-  });
+  ];
+}
+
+/**
+ * Call message tool by name (for unified tool handler)
+ */
+export async function callMessageTool(name: string, args: any) {
+  switch (name) {
+    case 'send_message': {
+      const message = messageQueue.send(args.from, args.to, args.content);
+      return {
+        content: [{
+          type: 'text',
+          text: `Message sent: ${message.id}`
+        }]
+      };
+    }
+
+    case 'get_inbox': {
+      const messages = messageQueue.getInbox(args.agentId, args.unreadOnly);
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify(messages, null, 2)
+        }]
+      };
+    }
+
+    case 'mark_read': {
+      const success = messageQueue.markRead(args.agentId, args.messageId);
+      return {
+        content: [{
+          type: 'text',
+          text: success ? 'Message marked as read' : 'Message not found'
+        }]
+      };
+    }
+
+    default:
+      return null; // Not a message tool
+  }
 }

@@ -225,3 +225,87 @@ export function spawnTeammateTool(params: SpawnTeammateParams): { success: boole
     return { success: false, error: errorMessage };
   }
 }
+
+/**
+ * Get team management tool definitions (for unified tool handler)
+ */
+export function getTeamTools() {
+  return [
+    {
+      name: 'spawn_team',
+      description: 'Create a new Agent Teams team and become the Team Lead',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          teamName: { type: 'string', description: 'Unique name for the team' },
+          description: { type: 'string', description: 'Description of the team\'s purpose' }
+        },
+        required: ['teamName', 'description']
+      }
+    },
+    {
+      name: 'spawn_teammate',
+      description: 'Spawn a teammate to join the team as an independent Claude Code session',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          teamName: { type: 'string', description: 'Name of the team to join' },
+          name: { type: 'string', description: 'Unique name for this teammate' },
+          subagentType: {
+            type: 'string',
+            description: 'Type of agent (general-purpose, Explore, Plan, Bash, etc.)',
+            default: 'general-purpose'
+          },
+          prompt: { type: 'string', description: 'Spawn instructions defining role and tasks' },
+          runInBackground: { type: 'boolean', description: 'Run teammate in background', default: true }
+        },
+        required: ['teamName', 'name', 'prompt']
+      }
+    }
+  ];
+}
+
+/**
+ * Call team tool by name (for unified tool handler)
+ */
+export async function callTeamTool(name: string, args: any) {
+  switch (name) {
+    case 'spawn_team': {
+      const result = spawnTeamTool(args.teamName, args.description);
+      if (result.success) {
+        return {
+          content: [{
+            type: 'text',
+            text: JSON.stringify(result.data, null, 2)
+          }]
+        };
+      } else {
+        throw new Error(result.error);
+      }
+    }
+
+    case 'spawn_teammate': {
+      const params: SpawnTeammateParams = {
+        teamName: args.teamName,
+        name: args.name,
+        subagentType: args.subagentType,
+        prompt: args.prompt,
+        runInBackground: args.runInBackground
+      };
+      const result = spawnTeammateTool(params);
+      if (result.success) {
+        return {
+          content: [{
+            type: 'text',
+            text: JSON.stringify(result.data, null, 2)
+          }]
+        };
+      } else {
+        throw new Error(result.error);
+      }
+    }
+
+    default:
+      return null; // Not a team tool
+  }
+}

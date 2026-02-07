@@ -12,10 +12,11 @@
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { ListResourcesRequestSchema, ReadResourceRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { ListResourcesRequestSchema, ReadResourceRequestSchema, ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { getMemoryResources, readMemoryResource } from './memory.js';
 import { getTaskResources, readTaskResource } from './tasks.js';
-import { registerMessageTools } from './messages.js';
+import { getMessageTools, callMessageTool } from './messages.js';
+import { getTeamTools, callTeamTool } from './team.js';
 
 /**
  * Server initialization placeholder
@@ -66,16 +67,42 @@ async function main() {
 
   console.error('Memory and task resources registered');
 
-  // Register message tools
-  registerMessageTools(server);
-  console.error('Message tools registered');
+  // Register unified tool handlers for messages and teams
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
+    const messageTools = getMessageTools();
+    const teamTools = getTeamTools();
+    return {
+      tools: [...messageTools, ...teamTools]
+    };
+  });
+
+  server.setRequestHandler(CallToolRequestSchema, async (request: any) => {
+    const { name, arguments: args } = request.params;
+
+    // Try message tools first
+    const messageResult = await callMessageTool(name, args);
+    if (messageResult) {
+      return messageResult;
+    }
+
+    // Try team tools
+    const teamResult = await callTeamTool(name, args);
+    if (teamResult) {
+      return teamResult;
+    }
+
+    // Unknown tool
+    throw new Error(`Unknown tool: ${name}`);
+  });
+
+  console.error('Message and team tools registered');
 
   console.error('AI Dev Agents MCP Server starting...');
 
   const transport = new StdioServerTransport();
   await server.connect(transport);
 
-  console.error('MCP Server ready (memory resources, task resources, message tools)');
+  console.error('MCP Server ready (memory resources, task resources, message tools, team tools)');
 }
 
 main().catch((error) => {
