@@ -37,35 +37,27 @@ class MemoryStore {
 
 export const memoryStore = new MemoryStore();
 
-export function registerMemoryResources(server: any) {
-  // List all memory keys
-  server.setRequestHandler(ListResourcesRequestSchema, async () => {
-    const entries = memoryStore.list();
-    return {
-      resources: entries.map(entry => ({
-        uri: `memory:///${entry.key}`,
-        name: entry.key,
-        mimeType: 'application/json',
-        description: `Team memory: ${entry.key}`
-      }))
-    };
-  });
+export function getMemoryResources() {
+  const entries = memoryStore.list();
+  return entries.map(entry => ({
+    uri: `memory:///${entry.key}`,
+    name: entry.key,
+    mimeType: 'application/json',
+    description: `Team memory: ${entry.key}`
+  }));
+}
 
-  // Read specific memory entry
-  server.setRequestHandler(ReadResourceRequestSchema, async (request: any) => {
-    const key = request.params.uri.replace('memory:///', '');
-    const entry = memoryStore.get(key);
+export function readMemoryResource(uri: string) {
+  const key = uri.replace('memory:///', '');
+  const entry = memoryStore.get(key);
 
-    if (!entry) {
-      throw new Error(`Memory key not found: ${key}`);
-    }
+  if (!entry) {
+    throw new Error(`Memory key not found: ${key}`);
+  }
 
-    return {
-      contents: [{
-        uri: request.params.uri,
-        mimeType: 'application/json',
-        text: JSON.stringify(entry, null, 2)
-      }]
-    };
-  });
+  return {
+    uri,
+    mimeType: 'application/json',
+    text: JSON.stringify(entry, null, 2)
+  };
 }

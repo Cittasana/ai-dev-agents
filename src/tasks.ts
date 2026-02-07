@@ -6,7 +6,6 @@
  */
 
 import { Task, TaskMetadata } from './types.js';
-import { ListResourcesRequestSchema, ReadResourceRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 
 class TaskStore {
   private tasks: Map<string, Task> = new Map();
@@ -57,35 +56,27 @@ class TaskStore {
 
 export const taskStore = new TaskStore();
 
-export function registerTaskResources(server: any) {
-  // List all tasks (with optional filtering via query params)
-  server.setRequestHandler(ListResourcesRequestSchema, async () => {
-    const tasks = taskStore.list();
-    return {
-      resources: tasks.map(task => ({
-        uri: `tasks:///${task.id}`,
-        name: `Task: ${task.title}`,
-        mimeType: 'application/json',
-        description: `Status: ${task.status}, Assigned: ${task.assignedTo || 'unassigned'}`
-      }))
-    };
-  });
+export function getTaskResources() {
+  const tasks = taskStore.list();
+  return tasks.map(task => ({
+    uri: `tasks:///${task.id}`,
+    name: `Task: ${task.title}`,
+    mimeType: 'application/json',
+    description: `Status: ${task.status}, Assigned: ${task.assignedTo || 'unassigned'}`
+  }));
+}
 
-  // Read specific task
-  server.setRequestHandler(ReadResourceRequestSchema, async (request: any) => {
-    const taskId = request.params.uri.replace('tasks:///', '');
-    const task = taskStore.get(taskId);
+export function readTaskResource(uri: string) {
+  const taskId = uri.replace('tasks:///', '');
+  const task = taskStore.get(taskId);
 
-    if (!task) {
-      throw new Error(`Task not found: ${taskId}`);
-    }
+  if (!task) {
+    throw new Error(`Task not found: ${taskId}`);
+  }
 
-    return {
-      contents: [{
-        uri: request.params.uri,
-        mimeType: 'application/json',
-        text: JSON.stringify(task, null, 2)
-      }]
-    };
-  });
+  return {
+    uri,
+    mimeType: 'application/json',
+    text: JSON.stringify(task, null, 2)
+  };
 }
