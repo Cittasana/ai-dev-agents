@@ -256,4 +256,32 @@ export interface PlanSubmission {
   feedback?: string;
 }
 
+/**
+ * Hook types (Phase 7 - Wave 1)
+ */
+export type HookType = 'TEAMMATE_IDLE' | 'TASK_COMPLETED';
+
+/**
+ * Hook execution result (Phase 7 - Wave 1)
+ */
+export interface HookResult {
+  allowed: boolean;
+  reason?: string;
+}
+
+/**
+ * Hook execution context (Phase 7 - Wave 1)
+ */
+export interface HookContext {
+  teammateId: string;
+  teammateName: string;
+  taskId?: string;
+  taskName?: string;
+}
+
+/**
+ * Quality check types (Phase 7 - Wave 1)
+ */
+export type QualityCheckType = 'TESTS' | 'GIT_STATUS' | 'TYPE_CHECK' | 'LINT' | 'MERGE_CONFLICTS';
+
 // More types will be added in subsequent phases
