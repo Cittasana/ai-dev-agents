@@ -40,10 +40,12 @@ Plans:
 **Depends on**: Phase 1
 **Research**: Likely (new MCP server architecture)
 **Research topics**: MCP SDK/protocol documentation, MCP server scaffolding patterns, TypeScript MCP server implementation examples
-**Plans**: TBD
+**Status**: In progress
 
 Plans:
-- [ ] (Plans will be defined during phase planning)
+- [x] 02-01: Shared Memory Resource ✓
+- [ ] 02-02: Task List Resource
+- [ ] 02-03: Inter-agent Messaging
 
 ### Phase 3: Team Lead Implementation
 **Goal**: Implement Team Lead agent that spawns teammates, routes messages, operates in delegate mode (coordination only), and manages teammate lifecycle
