@@ -1,0 +1,10 @@
+Agent Teams Experimental Feature Enabled
+
+Modified: ~/.claude/settings.json
+Added: env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1"
+
+Verification:
+$ cat ~/.claude/settings.json | jq '.env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS'
+"1"
+
+Date: 2026-02-07
