@@ -23,13 +23,48 @@ export interface TeamState {
 }
 
 /**
+ * Team member status types (Phase 3)
+ */
+export type TeamMemberStatus = 'spawning' | 'active' | 'idle' | 'inactive';
+
+/**
+ * Team status types (Phase 3)
+ */
+export type TeamStatus = 'active' | 'shutting_down' | 'inactive';
+
+/**
  * Team member metadata (Phase 3-4)
  */
 export interface TeamMember {
   agentId: string;
-  role: AgentRole;
-  status: 'active' | 'idle' | 'shutdown';
+  name: string;
+  agentType: string;
+  status: TeamMemberStatus;
   spawnedAt: string;
+  lastHeartbeat?: string;
+}
+
+/**
+ * Team configuration (Phase 3)
+ */
+export interface TeamConfig {
+  teamName: string;
+  description: string;
+  leaderId: string;
+  members: TeamMember[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Parameters for spawning a teammate (Phase 3)
+ */
+export interface SpawnTeammateParams {
+  teamName: string;
+  name: string;
+  subagentType?: string;
+  prompt: string;
+  runInBackground?: boolean;
 }
 
 /**
