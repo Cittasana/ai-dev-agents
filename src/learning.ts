@@ -372,3 +372,211 @@ export class ValidationManager {
     return Array.from(this.proposals.values()).filter(p => p.state === state);
   }
 }
+
+/**
+ * Get learning validation tools for MCP server registration
+ */
+export function getLearningTools() {
+  return [
+    {
+      name: 'propose_learning_pattern',
+      description: 'Propose a new learning pattern for team validation (requires consensus)',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          category: {
+            type: 'string',
+            enum: ['pattern', 'error', 'context', 'communication'],
+            description: 'Knowledge category'
+          },
+          name: {
+            type: 'string',
+            description: 'Unique pattern name'
+          },
+          description: {
+            type: 'string',
+            description: 'Detailed pattern description'
+          },
+          proposer: {
+            type: 'string',
+            description: 'Your teammate name'
+          },
+          metadata: {
+            type: 'object',
+            description: 'Optional category-specific metadata'
+          }
+        },
+        required: ['category', 'name', 'description', 'proposer']
+      }
+    },
+    {
+      name: 'validate_learning_pattern',
+      description: 'Validate a proposed learning pattern (vote yes)',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          proposalId: {
+            type: 'string',
+            description: 'Proposal ID to validate'
+          },
+          validator: {
+            type: 'string',
+            description: 'Your teammate name'
+          }
+        },
+        required: ['proposalId', 'validator']
+      }
+    },
+    {
+      name: 'reject_learning_pattern',
+      description: 'Reject a proposed learning pattern with reason',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          proposalId: {
+            type: 'string',
+            description: 'Proposal ID to reject'
+          },
+          rejector: {
+            type: 'string',
+            description: 'Your teammate name'
+          },
+          reason: {
+            type: 'string',
+            description: 'Why you are rejecting this pattern'
+          }
+        },
+        required: ['proposalId', 'rejector', 'reason']
+      }
+    },
+    {
+      name: 'get_learning_proposals',
+      description: 'Get all proposals or filter by state',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          state: {
+            type: 'string',
+            enum: ['proposed', 'validating', 'validated', 'rejected', 'persisted'],
+            description: 'Filter by validation state (optional)'
+          }
+        }
+      }
+    }
+  ];
+}
+
+/**
+ * Handle learning tool calls
+ */
+export async function callLearningTool(request: any): Promise<any> {
+  const { name, arguments: args } = request.params;
+
+  switch (name) {
+    case 'propose_learning_pattern': {
+      const { category, name: patternName, description, proposer, metadata } = args as any;
+
+      const entity: LearningEntity = {
+        name: patternName,
+        category,
+        description,
+        metadata
+      };
+
+      const proposal = ValidationManager.proposePattern(category, entity, proposer);
+
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            success: true,
+            proposalId: proposal.id,
+            message: `Pattern proposed. Requires ${proposal.requiredValidators} validations.`,
+            proposal
+          }, null, 2)
+        }]
+      };
+    }
+
+    case 'validate_learning_pattern': {
+      const { proposalId, validator } = args as any;
+      const result = ValidationManager.validateProposal(proposalId, validator);
+
+      // If validated, persist to Git
+      if (result.newState === 'validated') {
+        const proposal = ValidationManager.getProposal(proposalId);
+        if (proposal) {
+          const entry = {
+            name: proposal.entity.name,
+            description: proposal.entity.description,
+            validated_by: proposal.validators,
+            validated_at: new Date().toISOString(),
+            metadata: proposal.entity.metadata
+          };
+
+          await LearningHelper.saveToGit(proposal.category, entry);
+          ValidationManager.markPersisted(proposalId);
+
+          return {
+            content: [{
+              type: 'text',
+              text: JSON.stringify({
+                success: true,
+                message: `✓ Pattern validated and persisted to Git!`,
+                state: 'persisted',
+                result
+              }, null, 2)
+            }]
+          };
+        }
+      }
+
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            success: result.approved,
+            message: result.message,
+            state: result.newState
+          }, null, 2)
+        }]
+      };
+    }
+
+    case 'reject_learning_pattern': {
+      const { proposalId, rejector, reason } = args as any;
+      const result = ValidationManager.rejectProposal(proposalId, rejector, reason);
+
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            success: result.approved,
+            message: result.message,
+            state: result.newState
+          }, null, 2)
+        }]
+      };
+    }
+
+    case 'get_learning_proposals': {
+      const { state } = args as any;
+      const proposals = state
+        ? ValidationManager.getProposalsByState(state)
+        : ValidationManager.getAllProposals();
+
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            count: proposals.length,
+            proposals
+          }, null, 2)
+        }]
+      };
+    }
+
+    default:
+      throw new Error(`Unknown learning tool: ${name}`);
+  }
+}

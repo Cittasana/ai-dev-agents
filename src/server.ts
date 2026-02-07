@@ -19,6 +19,7 @@ import { getMessageTools, callMessageTool } from './messages.js';
 import { getTeamTools, callTeamTool } from './team.js';
 import { getLifecycleTools, callLifecycleTool } from './lifecycle.js';
 import { getMessagingTools, callMessagingTool } from './messaging.js';
+import { getLearningTools, callLearningTool } from './learning.js';
 
 /**
  * Server initialization placeholder
@@ -69,14 +70,15 @@ async function main() {
 
   console.error('Memory and task resources registered');
 
-  // Register unified tool handlers for messages, teams, lifecycle, and messaging
+  // Register unified tool handlers for messages, teams, lifecycle, messaging, and learning
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     const messageTools = getMessageTools();
     const teamTools = getTeamTools();
     const lifecycleTools = getLifecycleTools();
     const messagingTools = getMessagingTools();
+    const learningTools = getLearningTools();
     return {
-      tools: [...messageTools, ...teamTools, ...lifecycleTools, ...messagingTools]
+      tools: [...messageTools, ...teamTools, ...lifecycleTools, ...messagingTools, ...learningTools]
     };
   });
 
@@ -107,18 +109,24 @@ async function main() {
       return messagingResult;
     }
 
+    // Try learning tools (consensus validation)
+    const learningToolNames = ['propose_learning_pattern', 'validate_learning_pattern', 'reject_learning_pattern', 'get_learning_proposals'];
+    if (learningToolNames.includes(name)) {
+      return await callLearningTool(request);
+    }
+
     // Unknown tool
     throw new Error(`Unknown tool: ${name}`);
   });
 
-  console.error('Message, team, lifecycle, and messaging tools registered');
+  console.error('Message, team, lifecycle, messaging, and learning tools registered');
 
   console.error('AI Dev Agents MCP Server starting...');
 
   const transport = new StdioServerTransport();
   await server.connect(transport);
 
-  console.error('MCP Server ready (memory resources, task resources, message tools, team tools, lifecycle tools, messaging tools)');
+  console.error('MCP Server ready (memory resources, task resources, message tools, team tools, lifecycle tools, messaging tools, learning tools)');
 }
 
 // Export shared helpers for teammate access
