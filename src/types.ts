@@ -13,6 +13,28 @@
 export type AgentRole = 'pm' | 'architect' | 'developer' | 'qa' | 'security';
 
 /**
+ * Role persona definition (Phase 4)
+ */
+export interface RolePersona {
+  role: AgentRole;
+  displayName: string;
+  traits: string[];              // Core personality traits
+  communicationStyle: string;    // How they communicate with team
+  focusAreas: string[];          // What they prioritize
+  avoidances: string[];          // What they're cautious about
+}
+
+/**
+ * Context for building spawn prompts (Phase 4)
+ */
+export interface SpawnPromptContext {
+  teamName: string;
+  teamDescription: string;
+  specificTask?: string;         // Optional initial task
+  projectContext?: string;       // Optional CLAUDE.md-style context
+}
+
+/**
  * Team state structure (Phase 2-3)
  */
 export interface TeamState {
@@ -57,11 +79,12 @@ export interface TeamConfig {
 }
 
 /**
- * Parameters for spawning a teammate (Phase 3)
+ * Parameters for spawning a teammate (Phase 3-4)
  */
 export interface SpawnTeammateParams {
   teamName: string;
   name: string;
+  role?: AgentRole;              // Optional role for auto-prompt generation
   subagentType?: string;
   prompt: string;
   runInBackground?: boolean;
