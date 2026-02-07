@@ -183,4 +183,25 @@ export interface LearningRelation {
   relationType: string;  // Active voice: "depends_on", "fixes", "extends"
 }
 
+/**
+ * Persisted learning entry (JSONL format)
+ */
+export interface PersistedLearningEntry {
+  version: string;
+  name: string;
+  description: string;
+  validated_by: string[];
+  validated_at: string;
+  metadata?: Record<string, any>;
+}
+
+/**
+ * Load options for filtering
+ */
+export interface LoadOptions {
+  categories?: KnowledgeCategory[];  // Which categories to load
+  limit?: number;                     // Max entries per category (default: all)
+  since?: string;                     // ISO timestamp - only load entries after this
+}
+
 // More types will be added in subsequent phases
