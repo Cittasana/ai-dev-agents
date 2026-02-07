@@ -413,3 +413,69 @@ class HooksManager {
 
 // Export singleton instance
 export const hooksManager = HooksManager.getInstance();
+
+/**
+ * MCP tool handler for checking quality gates
+ */
+export async function handleCheckQualityGate(args: { teammate_id: string; teammate_name: string }): Promise<HookResult> {
+  try {
+    const manager = HooksManager.getInstance();
+
+    const context: HookContext = {
+      teammateId: args.teammate_id,
+      teammateName: args.teammate_name
+    };
+
+    const result = await manager.handleTeammateIdle(context);
+
+    return result;
+  } catch (error: any) {
+    return {
+      allowed: false,
+      reason: `Quality gate check failed: ${error.message || 'Unknown error'}`
+    };
+  }
+}
+
+/**
+ * Get hooks management tool definitions (for unified tool handler)
+ */
+export function getHooksTools() {
+  return [
+    {
+      name: 'check_quality_gate',
+      description: 'Check if teammate passes quality gates (tests, git status, type checking). Used before allowing teammate to go idle or complete work.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          teammate_id: { type: 'string', description: 'ID of the teammate to check' },
+          teammate_name: { type: 'string', description: 'Name of the teammate' }
+        },
+        required: ['teammate_id', 'teammate_name']
+      }
+    }
+  ];
+}
+
+/**
+ * Call hooks tool by name (for unified tool handler)
+ */
+export async function callHooksTool(name: string, args: any) {
+  switch (name) {
+    case 'check_quality_gate': {
+      const result = await handleCheckQualityGate(args);
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            allowed: result.allowed,
+            reason: result.reason || 'All quality checks passed'
+          }, null, 2)
+        }]
+      };
+    }
+
+    default:
+      return null; // Not a hooks tool
+  }
+}
