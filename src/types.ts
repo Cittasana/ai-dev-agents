@@ -114,4 +114,32 @@ export interface Message {
   read: boolean;
 }
 
+/**
+ * Message types for structured Agent Teams coordination (Phase 3)
+ */
+export enum MessageType {
+  MESSAGE = "message",                        // Direct message
+  BROADCAST = "broadcast",                    // Team-wide message
+  SHUTDOWN_REQUEST = "shutdown_request",
+  SHUTDOWN_RESPONSE = "shutdown_response",
+  PLAN_APPROVAL_REQUEST = "plan_approval_request",
+  PLAN_APPROVAL_RESPONSE = "plan_approval_response",
+  IDLE_NOTIFICATION = "idle_notification",
+  TASK_COMPLETED = "task_completed"
+}
+
+/**
+ * Structured message for Agent Teams coordination (Phase 3)
+ */
+export interface StructuredMessage {
+  type: MessageType;
+  from: string;              // Agent name/ID
+  to?: string;               // Recipient (for direct messages)
+  content: string;           // Message text
+  summary: string;           // 5-10 word preview
+  requestId?: string;        // For request/response pairing
+  approve?: boolean;         // For approval responses
+  timestamp: Date;
+}
+
 // More types will be added in subsequent phases
