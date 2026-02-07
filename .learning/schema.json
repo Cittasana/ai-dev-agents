@@ -1,0 +1,30 @@
+{
+  "version": "1.0.0",
+  "description": "AI Dev Agents learning system schema",
+  "categories": {
+    "patterns": "Reusable code patterns and architecture decisions",
+    "errors": "Bug patterns, error messages, and their solutions",
+    "context": "Project architecture, conventions, and team rules",
+    "communication": "Effective collaboration and coordination patterns"
+  },
+  "entry_format": {
+    "version": "string (schema version, currently 1.0.0)",
+    "name": "string (unique identifier within category)",
+    "description": "string (detailed explanation)",
+    "validated_by": "string[] (teammate names who validated)",
+    "validated_at": "string (ISO timestamp)",
+    "metadata": "object (category-specific data)"
+  },
+  "example": {
+    "version": "1.0.0",
+    "name": "error-fix-typescript-import",
+    "description": "When TypeScript shows 'Cannot find module', ensure import has .js extension for ES modules",
+    "validated_by": ["architect", "developer-1"],
+    "validated_at": "2026-02-07T20:00:00.000Z",
+    "metadata": {
+      "error_pattern": "Cannot find module.*\\.ts",
+      "solution": "Add .js extension to imports in TypeScript",
+      "occurrences": 3
+    }
+  }
+}
