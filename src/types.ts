@@ -33,6 +33,16 @@ export interface TeamMember {
 }
 
 /**
+ * Task metadata for extensible properties
+ */
+export interface TaskMetadata {
+  priority?: 'low' | 'medium' | 'high';
+  tags?: string[];
+  dependencies?: string[];
+  description?: string;
+}
+
+/**
  * Task coordination types (Phase 2)
  */
 export interface Task {
@@ -41,6 +51,20 @@ export interface Task {
   status: 'pending' | 'in_progress' | 'completed';
   assignedTo?: string;
   createdAt: string;
+  createdBy: string;
+  updatedAt?: string;
+  metadata?: TaskMetadata;
+}
+
+/**
+ * Memory entry for shared team state (Phase 2)
+ */
+export interface MemoryEntry {
+  key: string;
+  value: any;
+  teamId: string;
+  updatedAt: string;
+  updatedBy: string;
 }
 
 // More types will be added in subsequent phases
