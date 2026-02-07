@@ -270,6 +270,24 @@ export interface HookResult {
 }
 
 /**
+ * Task verification metadata (Phase 7 - Wave 2)
+ */
+export interface TaskVerification {
+  command?: string;           // Optional verification command
+  requiresReview?: boolean;   // Whether task requires code review
+  minimumApprovals?: number;  // Minimum approvals needed (default 1)
+}
+
+/**
+ * Review status for code review tracking (Phase 7 - Wave 2)
+ */
+export interface ReviewStatus {
+  reviewers: string[];        // Teammate IDs who reviewed
+  approved: boolean;          // Whether review passed
+  comments?: string[];        // Optional review comments
+}
+
+/**
  * Hook execution context (Phase 7 - Wave 1)
  */
 export interface HookContext {
@@ -277,11 +295,14 @@ export interface HookContext {
   teammateName: string;
   taskId?: string;
   taskName?: string;
+  taskMetadata?: {
+    verification?: TaskVerification;
+  };
 }
 
 /**
- * Quality check types (Phase 7 - Wave 1)
+ * Quality check types (Phase 7 - Wave 1 & Wave 2)
  */
-export type QualityCheckType = 'TESTS' | 'GIT_STATUS' | 'TYPE_CHECK' | 'LINT' | 'MERGE_CONFLICTS';
+export type QualityCheckType = 'TESTS' | 'GIT_STATUS' | 'TYPE_CHECK' | 'LINT' | 'MERGE_CONFLICTS' | 'CODE_REVIEW' | 'TASK_VERIFICATION' | 'COMMIT_FORMAT';
 
 // More types will be added in subsequent phases
