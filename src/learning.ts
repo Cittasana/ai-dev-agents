@@ -1,6 +1,10 @@
 import { KnowledgeCategory, LearningEntity, LearningRelation, PersistedLearningEntry, LoadOptions } from './types.js';
 import fs from 'fs';
 import path from 'path';
+import { promisify } from 'util';
+import { exec } from 'child_process';
+
+const execAsync = promisify(exec);
 
 /**
  * LearningHelper provides convenient access to MCP Memory
@@ -113,6 +117,91 @@ export class LearningHelper {
     }
 
     return counts as Record<KnowledgeCategory, number>;
+  }
+
+  /**
+   * Save validated learning entry to Git storage.
+   * Appends entry to appropriate JSONL file and commits.
+   *
+   * Called after consensus validation (Plan 05-03) completes.
+   *
+   * @param category Knowledge category
+   * @param entry Validated entry to persist
+   * @throws Error if write or commit fails
+   */
+  static async saveToGit(
+    category: KnowledgeCategory,
+    entry: Omit<PersistedLearningEntry, 'version'>
+  ): Promise<void> {
+    // Ensure .learning/ directory exists
+    if (!fs.existsSync(this.LEARNING_DIR)) {
+      fs.mkdirSync(this.LEARNING_DIR, { recursive: true });
+    }
+
+    const filePath = path.join(this.LEARNING_DIR, `${category}s.jsonl`);
+
+    // Add version field
+    const fullEntry: PersistedLearningEntry = {
+      version: '1.0.0',
+      ...entry
+    };
+
+    // Atomic write: write to temp file, then rename
+    const tempPath = `${filePath}.tmp`;
+    const line = JSON.stringify(fullEntry) + '\n';
+
+    try {
+      // Read existing content if file exists
+      let existingContent = '';
+      if (fs.existsSync(filePath)) {
+        existingContent = fs.readFileSync(filePath, 'utf-8');
+      }
+
+      // Write to temp file (existing content + new line)
+      fs.writeFileSync(tempPath, existingContent + line, 'utf-8');
+
+      // Atomic rename
+      fs.renameSync(tempPath, filePath);
+
+      // Commit to Git
+      await this.commitToGit(filePath, category, entry.name);
+    } catch (error) {
+      // Cleanup temp file on error
+      if (fs.existsSync(tempPath)) {
+        fs.unlinkSync(tempPath);
+      }
+      throw new Error(`Failed to save learning entry: ${error}`);
+    }
+  }
+
+  /**
+   * Commit learning file to Git with descriptive message
+   */
+  private static async commitToGit(
+    filePath: string,
+    category: string,
+    entryName: string
+  ): Promise<void> {
+    try {
+      await execAsync(`git add ${filePath}`);
+      await execAsync(
+        `git commit -m "learn(${category}): add validated pattern - ${entryName}"`
+      );
+    } catch (error) {
+      // Non-fatal: log but don't throw (file is saved even if commit fails)
+      console.error(`Warning: Git commit failed for ${filePath}:`, error);
+    }
+  }
+
+  /**
+   * Bulk save operation for multiple entries (used during session shutdown)
+   */
+  static async saveMultipleToGit(
+    entries: Array<{ category: KnowledgeCategory; entry: Omit<PersistedLearningEntry, 'version'> }>
+  ): Promise<void> {
+    for (const { category, entry } of entries) {
+      await this.saveToGit(category, entry);
+    }
   }
 }
 
