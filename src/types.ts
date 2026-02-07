@@ -165,4 +165,22 @@ export interface StructuredMessage {
   timestamp: Date;
 }
 
+/**
+ * Learning system types (Phase 5)
+ */
+export type KnowledgeCategory = 'pattern' | 'error' | 'context' | 'communication';
+
+export interface LearningEntity {
+  name: string;
+  category: KnowledgeCategory;
+  description: string;
+  metadata?: Record<string, any>;
+}
+
+export interface LearningRelation {
+  from: string;  // Entity name
+  to: string;    // Entity name
+  relationType: string;  // Active voice: "depends_on", "fixes", "extends"
+}
+
 // More types will be added in subsequent phases

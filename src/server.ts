@@ -121,6 +121,9 @@ async function main() {
   console.error('MCP Server ready (memory resources, task resources, message tools, team tools, lifecycle tools, messaging tools)');
 }
 
+// Export shared helpers for teammate access
+export { learningHelper } from './learning.js';
+
 main().catch((error) => {
   console.error('Server error:', error);
   process.exit(1);
