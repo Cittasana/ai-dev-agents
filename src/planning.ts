@@ -5,8 +5,9 @@
  * and Team Lead to review/approve/reject with feedback.
  */
 
-import { PlanSubmission, PlanApprovalState } from './types.js';
+import { PlanSubmission, PlanApprovalState, MessageType, StructuredMessage } from './types.js';
 import { randomUUID } from 'crypto';
+import { messageRouter } from './messaging.js';
 
 /**
  * PlanApprovalManager - Singleton for plan approval workflow
@@ -126,3 +127,228 @@ class PlanApprovalManager {
 
 // Export singleton instance
 export const planApprovalManager = PlanApprovalManager.getInstance();
+
+/**
+ * MCP tool definitions for plan approval workflow
+ */
+export function getPlanApprovalTools() {
+  return [
+    {
+      name: 'submit_plan',
+      description: 'Submit a plan for Team Lead review. Broadcasts PLAN_APPROVAL_REQUEST to team.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          teammateId: { type: 'string', description: 'ID of the teammate submitting the plan' },
+          planContent: { type: 'string', description: 'The plan content to submit for review' }
+        },
+        required: ['teammateId', 'planContent']
+      }
+    },
+    {
+      name: 'approve_plan',
+      description: 'Approve a submitted plan. Sends PLAN_APPROVAL_RESPONSE with approve: true.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          requestId: { type: 'string', description: 'Request ID of the plan to approve' },
+          reviewerId: { type: 'string', description: 'ID of the reviewer approving the plan' }
+        },
+        required: ['requestId', 'reviewerId']
+      }
+    },
+    {
+      name: 'reject_plan',
+      description: 'Reject a submitted plan with feedback. Sends PLAN_APPROVAL_RESPONSE with approve: false.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          requestId: { type: 'string', description: 'Request ID of the plan to reject' },
+          reviewerId: { type: 'string', description: 'ID of the reviewer rejecting the plan' },
+          feedback: { type: 'string', description: 'Feedback explaining why the plan was rejected' }
+        },
+        required: ['requestId', 'reviewerId', 'feedback']
+      }
+    },
+    {
+      name: 'get_pending_plans',
+      description: 'Get all plans awaiting review',
+      inputSchema: {
+        type: 'object',
+        properties: {},
+        required: []
+      }
+    },
+    {
+      name: 'get_plan_status',
+      description: 'Get details of a specific plan submission',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          requestId: { type: 'string', description: 'Request ID of the plan to query' }
+        },
+        required: ['requestId']
+      }
+    }
+  ];
+}
+
+/**
+ * Call plan approval tool by name (for unified tool handler)
+ */
+export async function callPlanApprovalTool(name: string, args: any) {
+  switch (name) {
+    case 'submit_plan': {
+      // Validate parameters
+      if (!args.teammateId || !args.planContent) {
+        throw new Error('teammateId and planContent are required');
+      }
+
+      // Submit plan and get requestId
+      const requestId = planApprovalManager.submitPlan(args.teammateId, args.planContent);
+
+      // Broadcast PLAN_APPROVAL_REQUEST to team
+      const message: StructuredMessage = {
+        type: MessageType.PLAN_APPROVAL_REQUEST,
+        from: args.teammateId,
+        content: args.planContent,
+        summary: 'Plan submitted for review',
+        requestId,
+        timestamp: new Date()
+      };
+
+      messageRouter.routeMessage(message);
+
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify({ requestId, status: 'submitted' }, null, 2)
+        }]
+      };
+    }
+
+    case 'approve_plan': {
+      // Validate parameters
+      if (!args.requestId || !args.reviewerId) {
+        throw new Error('requestId and reviewerId are required');
+      }
+
+      // Get plan to find submitter
+      const plan = planApprovalManager.getPlanByRequestId(args.requestId);
+      if (!plan) {
+        throw new Error(`Plan not found: ${args.requestId}`);
+      }
+
+      // Approve the plan
+      planApprovalManager.approvePlan(args.requestId, args.reviewerId);
+
+      // Send PLAN_APPROVAL_RESPONSE to submitter
+      const message: StructuredMessage = {
+        type: MessageType.PLAN_APPROVAL_RESPONSE,
+        from: args.reviewerId,
+        to: plan.teammateId,
+        content: 'Your plan has been approved',
+        summary: 'Plan approved',
+        requestId: args.requestId,
+        approve: true,
+        timestamp: new Date()
+      };
+
+      messageRouter.routeMessage(message);
+
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            requestId: args.requestId,
+            status: 'approved',
+            reviewedBy: args.reviewerId
+          }, null, 2)
+        }]
+      };
+    }
+
+    case 'reject_plan': {
+      // Validate parameters
+      if (!args.requestId || !args.reviewerId || !args.feedback) {
+        throw new Error('requestId, reviewerId, and feedback are required');
+      }
+
+      // Get plan to find submitter
+      const plan = planApprovalManager.getPlanByRequestId(args.requestId);
+      if (!plan) {
+        throw new Error(`Plan not found: ${args.requestId}`);
+      }
+
+      // Reject the plan
+      planApprovalManager.rejectPlan(args.requestId, args.reviewerId, args.feedback);
+
+      // Send PLAN_APPROVAL_RESPONSE to submitter
+      const message: StructuredMessage = {
+        type: MessageType.PLAN_APPROVAL_RESPONSE,
+        from: args.reviewerId,
+        to: plan.teammateId,
+        content: args.feedback,
+        summary: 'Plan rejected',
+        requestId: args.requestId,
+        approve: false,
+        timestamp: new Date()
+      };
+
+      messageRouter.routeMessage(message);
+
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            requestId: args.requestId,
+            status: 'rejected',
+            reviewedBy: args.reviewerId,
+            feedback: args.feedback
+          }, null, 2)
+        }]
+      };
+    }
+
+    case 'get_pending_plans': {
+      const pendingPlans = planApprovalManager.getPendingPlans();
+
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            count: pendingPlans.length,
+            plans: pendingPlans.map(p => ({
+              requestId: p.requestId,
+              teammateId: p.teammateId,
+              submittedAt: p.submittedAt,
+              planContent: p.planContent.substring(0, 100) + '...' // Preview only
+            }))
+          }, null, 2)
+        }]
+      };
+    }
+
+    case 'get_plan_status': {
+      // Validate parameters
+      if (!args.requestId) {
+        throw new Error('requestId is required');
+      }
+
+      const plan = planApprovalManager.getPlanByRequestId(args.requestId);
+      if (!plan) {
+        throw new Error(`Plan not found: ${args.requestId}`);
+      }
+
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify(plan, null, 2)
+        }]
+      };
+    }
+
+    default:
+      return null; // Not a plan approval tool
+  }
+}
