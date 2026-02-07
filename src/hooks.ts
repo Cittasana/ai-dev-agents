@@ -54,6 +54,55 @@ class HooksManager {
   }
 
   /**
+   * Handle TeammateIdle hook with quality enforcement
+   */
+  public async handleTeammateIdle(context: HookContext): Promise<HookResult> {
+    console.log(`Quality gate checks for ${context.teammateName}...`);
+
+    try {
+      // Run quality checks for TeammateIdle
+      const checks = await Promise.all([
+        this.checkGitStatus(),
+        this.checkTests(),
+        this.checkMergeConflicts(),
+        this.checkTypeScript()
+      ]);
+
+      // Log individual check results
+      const checkNames = ['Git Status', 'Tests', 'Merge Conflicts', 'TypeScript'];
+      checks.forEach((result, index) => {
+        if (result.allowed) {
+          console.log(`✓ ${checkNames[index]} passed`);
+        } else {
+          console.log(`✗ ${checkNames[index]} failed: ${result.reason}`);
+        }
+      });
+
+      // Aggregate results
+      const failures = checks.filter(r => !r.allowed);
+
+      if (failures.length > 0) {
+        const reasons = failures.map(f => f.reason).filter(Boolean).join('; ');
+        console.log(`Quality gate: BLOCKED - ${reasons}`);
+        return {
+          allowed: false,
+          reason: reasons
+        };
+      }
+
+      console.log('Quality gate: PASSED');
+      return { allowed: true };
+    } catch (error: any) {
+      const errorMessage = error.message || 'Unknown error during quality checks';
+      console.log(`Quality gate: BLOCKED - ${errorMessage}`);
+      return {
+        allowed: false,
+        reason: errorMessage
+      };
+    }
+  }
+
+  /**
    * Run all applicable quality checks
    */
   private async runQualityChecks(context: HookContext): Promise<HookResult[]> {
@@ -126,6 +175,14 @@ class HooksManager {
 
       return { allowed: true };
     } catch (error: any) {
+      // Check if timeout
+      if (error.killed && error.signal === 'SIGTERM') {
+        return {
+          allowed: false,
+          reason: 'Tests timed out after 30 seconds'
+        };
+      }
+
       const message = error.stderr || error.stdout || error.message || 'Test execution failed';
       console.error(JSON.stringify({
         check: 'tests',
