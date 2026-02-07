@@ -426,3 +426,101 @@ export function handleIdleNotification(agentId: string): { success: boolean; err
     return { success: false, error: errorMessage };
   }
 }
+
+/**
+ * Get message routing tool definitions (for unified tool handler)
+ */
+export function getMessagingTools() {
+  return [
+    {
+      name: 'send_structured_message',
+      description: 'Send a structured message to a teammate or broadcast to all',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          type: {
+            type: 'string',
+            enum: ['message', 'broadcast', 'shutdown_request', 'shutdown_response', 'plan_approval_response', 'idle_notification', 'task_completed'],
+            description: 'Message type'
+          },
+          from: { type: 'string', description: 'Sender agent ID' },
+          recipient: { type: 'string', description: 'Recipient agent ID (required for direct messages)' },
+          content: { type: 'string', description: 'Message content' },
+          summary: { type: 'string', description: '5-10 word preview summary' },
+          requestId: { type: 'string', description: 'Request ID for responses' },
+          approve: { type: 'boolean', description: 'Approval status for responses' }
+        },
+        required: ['type', 'from', 'content', 'summary']
+      }
+    },
+    {
+      name: 'handle_idle',
+      description: 'Internal tool for processing teammate idle notifications',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          agentId: { type: 'string', description: 'Agent ID' },
+          teamName: { type: 'string', description: 'Team name' }
+        },
+        required: ['agentId', 'teamName']
+      }
+    }
+  ];
+}
+
+/**
+ * Call message routing tool by name (for unified tool handler)
+ */
+export async function callMessagingTool(name: string, args: any) {
+  switch (name) {
+    case 'send_structured_message': {
+      const result = sendMessageTool({
+        type: args.type as MessageType,
+        from: args.from,
+        recipient: args.recipient,
+        content: args.content,
+        summary: args.summary,
+        requestId: args.requestId,
+        approve: args.approve
+      });
+
+      if (result.success) {
+        return {
+          content: [{
+            type: 'text',
+            text: JSON.stringify({
+              status: 'sent',
+              type: result.message?.type,
+              from: result.message?.from,
+              to: result.message?.to,
+              summary: result.message?.summary
+            }, null, 2)
+          }]
+        };
+      } else {
+        throw new Error(result.error);
+      }
+    }
+
+    case 'handle_idle': {
+      const result = handleIdleNotification(args.agentId);
+      if (result.success) {
+        return {
+          content: [{
+            type: 'text',
+            text: JSON.stringify({
+              status: 'idle',
+              agentId: args.agentId,
+              teamName: args.teamName
+            }, null, 2)
+          }]
+        };
+      } else {
+        throw new Error(result.error);
+      }
+    }
+
+    default:
+      return null; // Not a messaging tool
+  }
+}

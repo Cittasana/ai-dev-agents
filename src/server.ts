@@ -18,6 +18,7 @@ import { getTaskResources, readTaskResource } from './tasks.js';
 import { getMessageTools, callMessageTool } from './messages.js';
 import { getTeamTools, callTeamTool } from './team.js';
 import { getLifecycleTools, callLifecycleTool } from './lifecycle.js';
+import { getMessagingTools, callMessagingTool } from './messaging.js';
 
 /**
  * Server initialization placeholder
@@ -68,13 +69,14 @@ async function main() {
 
   console.error('Memory and task resources registered');
 
-  // Register unified tool handlers for messages, teams, and lifecycle
+  // Register unified tool handlers for messages, teams, lifecycle, and messaging
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     const messageTools = getMessageTools();
     const teamTools = getTeamTools();
     const lifecycleTools = getLifecycleTools();
+    const messagingTools = getMessagingTools();
     return {
-      tools: [...messageTools, ...teamTools, ...lifecycleTools]
+      tools: [...messageTools, ...teamTools, ...lifecycleTools, ...messagingTools]
     };
   });
 
@@ -99,18 +101,24 @@ async function main() {
       return lifecycleResult;
     }
 
+    // Try messaging tools (structured messages)
+    const messagingResult = await callMessagingTool(name, args);
+    if (messagingResult) {
+      return messagingResult;
+    }
+
     // Unknown tool
     throw new Error(`Unknown tool: ${name}`);
   });
 
-  console.error('Message, team, and lifecycle tools registered');
+  console.error('Message, team, lifecycle, and messaging tools registered');
 
   console.error('AI Dev Agents MCP Server starting...');
 
   const transport = new StdioServerTransport();
   await server.connect(transport);
 
-  console.error('MCP Server ready (memory resources, task resources, message tools, team tools, lifecycle tools)');
+  console.error('MCP Server ready (memory resources, task resources, message tools, team tools, lifecycle tools, messaging tools)');
 }
 
 main().catch((error) => {
