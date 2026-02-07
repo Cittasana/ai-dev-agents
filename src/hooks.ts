@@ -37,20 +37,18 @@ class HooksManager {
       context
     }));
 
-    const results = await this.runQualityChecks(context);
-
-    // Aggregate results - if ANY check fails, overall result is failed
-    const failures = results.filter(r => !r.allowed);
-
-    if (failures.length > 0) {
-      const reasons = failures.map(f => f.reason).filter(Boolean).join('; ');
-      return {
-        allowed: false,
-        reason: reasons
-      };
+    // Route to appropriate handler
+    switch (hookType) {
+      case 'TEAMMATE_IDLE':
+        return this.handleTeammateIdle(context);
+      case 'TASK_COMPLETED':
+        return this.handleTaskCompleted(context);
+      default:
+        return {
+          allowed: false,
+          reason: `Unknown hook type: ${hookType}`
+        };
     }
-
-    return { allowed: true };
   }
 
   /**
@@ -98,6 +96,215 @@ class HooksManager {
       return {
         allowed: false,
         reason: errorMessage
+      };
+    }
+  }
+
+  /**
+   * Handle TaskCompleted hook with enhanced quality enforcement
+   */
+  public async handleTaskCompleted(context: HookContext): Promise<HookResult> {
+    console.log(`Task completion quality gate checks for ${context.teammateName} (task: ${context.taskName || 'unknown'})...`);
+
+    try {
+      // Run all TeammateIdle checks PLUS task-specific checks
+      const checks = await Promise.all([
+        this.checkGitStatus(),
+        this.checkTests(),
+        this.checkMergeConflicts(),
+        this.checkTypeScript(),
+        this.checkCodeReview(context),
+        this.checkTaskVerification(context),
+        this.checkCommitFormat(context)
+      ]);
+
+      // Log individual check results
+      const checkNames = ['Git Status', 'Tests', 'Merge Conflicts', 'TypeScript', 'Code Review', 'Task Verification', 'Commit Format'];
+      checks.forEach((result, index) => {
+        if (result.allowed) {
+          console.log(`✓ ${checkNames[index]} passed`);
+        } else {
+          console.log(`✗ ${checkNames[index]} failed: ${result.reason}`);
+        }
+      });
+
+      // Aggregate results
+      const failures = checks.filter(r => !r.allowed);
+
+      if (failures.length > 0) {
+        const reasons = failures.map(f => f.reason).filter(Boolean).join('; ');
+        console.log(`Task completion quality gate: BLOCKED - ${reasons}`);
+        return {
+          allowed: false,
+          reason: reasons
+        };
+      }
+
+      console.log('Task completion quality gate: PASSED');
+      return { allowed: true };
+    } catch (error: any) {
+      const errorMessage = error.message || 'Unknown error during quality checks';
+      console.log(`Task completion quality gate: BLOCKED - ${errorMessage}`);
+      return {
+        allowed: false,
+        reason: errorMessage
+      };
+    }
+  }
+
+  /**
+   * Check code review requirements
+   */
+  private async checkCodeReview(context: HookContext): Promise<HookResult> {
+    try {
+      // Check if task requires review
+      const requiresReview = context.taskMetadata?.verification?.requiresReview;
+
+      if (!requiresReview) {
+        console.error(JSON.stringify({
+          check: 'code_review',
+          result: 'skipped',
+          reason: 'Task does not require code review'
+        }));
+        return { allowed: true };
+      }
+
+      // TODO: Phase 8 will implement actual review tracking
+      console.error(JSON.stringify({
+        check: 'code_review',
+        result: 'passed',
+        note: 'Code review check not yet implemented - will be enforced after Phase 8'
+      }));
+
+      return {
+        allowed: true,
+        reason: 'Code review check not yet implemented - will be enforced after Phase 8'
+      };
+    } catch (error: any) {
+      console.error(JSON.stringify({
+        check: 'code_review',
+        result: 'error',
+        error: error.message
+      }));
+
+      return {
+        allowed: false,
+        reason: `Code review check failed: ${error.message}`
+      };
+    }
+  }
+
+  /**
+   * Check task-specific verification command
+   */
+  private async checkTaskVerification(context: HookContext): Promise<HookResult> {
+    try {
+      const verificationCommand = context.taskMetadata?.verification?.command;
+
+      if (!verificationCommand) {
+        console.error(JSON.stringify({
+          check: 'task_verification',
+          result: 'skipped',
+          reason: 'No verification command specified'
+        }));
+        return { allowed: true };
+      }
+
+      // Execute verification command with timeout
+      const { stdout, stderr } = await execAsync(verificationCommand, { timeout: 30000 });
+
+      console.error(JSON.stringify({
+        check: 'task_verification',
+        result: 'passed',
+        command: verificationCommand
+      }));
+
+      return { allowed: true };
+    } catch (error: any) {
+      // Check if timeout
+      if (error.killed && error.signal === 'SIGTERM') {
+        return {
+          allowed: false,
+          reason: 'Task verification timed out after 30 seconds'
+        };
+      }
+
+      const message = error.stderr || error.stdout || error.message || 'Verification command failed';
+      console.error(JSON.stringify({
+        check: 'task_verification',
+        result: 'failed',
+        error: message
+      }));
+
+      return {
+        allowed: false,
+        reason: `Task verification failed: ${message.slice(0, 200)}`
+      };
+    }
+  }
+
+  /**
+   * Check commit message format
+   */
+  private async checkCommitFormat(context: HookContext): Promise<HookResult> {
+    try {
+      // Check if git is initialized
+      if (!await this.fileExists('.git')) {
+        console.error(JSON.stringify({
+          check: 'commit_format',
+          result: 'skipped',
+          reason: 'Git not initialized'
+        }));
+        return { allowed: true };
+      }
+
+      // Get last commit message
+      const { stdout } = await execAsync('git log -1 --pretty=format:"%s"', { timeout: 5000 });
+
+      // If no commits yet, allow
+      if (!stdout.trim()) {
+        console.error(JSON.stringify({
+          check: 'commit_format',
+          result: 'skipped',
+          reason: 'No commits yet'
+        }));
+        return { allowed: true };
+      }
+
+      // Check conventional commit format: type(scope): description
+      const commitPattern = /^(feat|fix|docs|test|refactor|chore|style|perf)(\(.+?\))?: .+/;
+      const isValid = commitPattern.test(stdout.trim());
+
+      if (!isValid) {
+        console.error(JSON.stringify({
+          check: 'commit_format',
+          result: 'failed',
+          commit_message: stdout.trim()
+        }));
+
+        return {
+          allowed: false,
+          reason: 'Commit message must follow format: type(scope): description. Valid types: feat, fix, docs, test, refactor, chore, style, perf'
+        };
+      }
+
+      console.error(JSON.stringify({
+        check: 'commit_format',
+        result: 'passed',
+        commit_message: stdout.trim()
+      }));
+
+      return { allowed: true };
+    } catch (error: any) {
+      console.error(JSON.stringify({
+        check: 'commit_format',
+        result: 'error',
+        error: error.message
+      }));
+
+      return {
+        allowed: false,
+        reason: `Commit format check failed: ${error.message}`
       };
     }
   }
