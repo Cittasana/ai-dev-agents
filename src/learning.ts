@@ -485,13 +485,23 @@ export async function callLearningTool(request: any): Promise<any> {
 
       const proposal = ValidationManager.proposePattern(category, entity, proposer);
 
+      // Broadcast to team (import messageRouter)
+      const { messageRouter } = await import('./messaging.js');
+      await messageRouter.broadcastValidationRequest(
+        proposal.id,
+        proposer,
+        category,
+        patternName,
+        description
+      );
+
       return {
         content: [{
           type: 'text',
           text: JSON.stringify({
             success: true,
             proposalId: proposal.id,
-            message: `Pattern proposed. Requires ${proposal.requiredValidators} validations.`,
+            message: `Pattern proposed. Requires ${proposal.requiredValidators} validations. Team notified.`,
             proposal
           }, null, 2)
         }]
@@ -501,34 +511,46 @@ export async function callLearningTool(request: any): Promise<any> {
     case 'validate_learning_pattern': {
       const { proposalId, validator } = args as any;
       const result = ValidationManager.validateProposal(proposalId, validator);
+      const proposal = ValidationManager.getProposal(proposalId);
+
+      // Notify proposer of validation
+      if (proposal) {
+        const { messageRouter } = await import('./messaging.js');
+        await messageRouter.notifyValidationResult(
+          proposalId,
+          proposal.proposedBy,
+          {
+            state: result.newState,
+            validators: proposal.validators,
+            message: result.message
+          }
+        );
+      }
 
       // If validated, persist to Git
-      if (result.newState === 'validated') {
-        const proposal = ValidationManager.getProposal(proposalId);
-        if (proposal) {
-          const entry = {
-            name: proposal.entity.name,
-            description: proposal.entity.description,
-            validated_by: proposal.validators,
-            validated_at: new Date().toISOString(),
-            metadata: proposal.entity.metadata
-          };
+      if (result.newState === 'validated' && proposal) {
+        const entry = {
+          name: proposal.entity.name,
+          description: proposal.entity.description,
+          validated_by: proposal.validators,
+          validated_at: new Date().toISOString(),
+          metadata: proposal.entity.metadata
+        };
 
-          await LearningHelper.saveToGit(proposal.category, entry);
-          ValidationManager.markPersisted(proposalId);
+        await LearningHelper.saveToGit(proposal.category, entry);
+        ValidationManager.markPersisted(proposalId);
 
-          return {
-            content: [{
-              type: 'text',
-              text: JSON.stringify({
-                success: true,
-                message: `✓ Pattern validated and persisted to Git!`,
-                state: 'persisted',
-                result
-              }, null, 2)
-            }]
-          };
-        }
+        return {
+          content: [{
+            type: 'text',
+            text: JSON.stringify({
+              success: true,
+              message: `✓ Pattern validated and persisted to Git!`,
+              state: 'persisted',
+              result
+            }, null, 2)
+          }]
+        };
       }
 
       return {

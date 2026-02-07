@@ -9,6 +9,7 @@ import { MessageType, StructuredMessage } from './types.js';
 import { messageQueue } from './messages.js';
 import { teamRegistry } from './team.js';
 import { shutdownManager } from './lifecycle.js';
+import { ValidationManager } from './learning.js';
 
 /**
  * MessageRouter extends Phase 2 MessageQueue functionality
@@ -270,6 +271,75 @@ class MessageRouter {
       from: message.from,
       reason: 'teammate_not_found'
     }));
+  }
+
+  /**
+   * Broadcast validation request to all teammates
+   * Used when a teammate proposes a learning pattern
+   */
+  public async broadcastValidationRequest(
+    proposalId: string,
+    proposer: string,
+    category: string,
+    patternName: string,
+    description: string
+  ): Promise<void> {
+    const message = `
+🧠 New Learning Pattern Proposed
+
+**Proposer:** ${proposer}
+**Category:** ${category}
+**Pattern:** ${patternName}
+
+${description}
+
+To validate: \`validate_learning_pattern\` with proposalId: ${proposalId}
+To reject: \`reject_learning_pattern\` with reason
+
+Requires 2 validations to persist to Git.
+    `.trim();
+
+    console.log(`[MessageRouter] Broadcasting validation request: ${proposalId}`);
+    console.warn('[MessageRouter] COST WARNING: Broadcasting to all teammates');
+
+    // Get all teams and find active teammates
+    const teams = teamRegistry.getAllTeams();
+    let recipientCount = 0;
+
+    for (const team of teams) {
+      const recipients = team.members
+        .filter(m => m.name !== proposer && m.status === 'active')
+        .map(m => m.name);
+
+      // Send to each teammate
+      for (const recipient of recipients) {
+        await messageQueue.send(proposer, recipient, message);
+        recipientCount++;
+      }
+    }
+
+    console.log(`[MessageRouter] Validation request broadcast to ${recipientCount} teammates`);
+  }
+
+  /**
+   * Send validation result notification to proposer
+   */
+  public async notifyValidationResult(
+    proposalId: string,
+    proposer: string,
+    result: { state: string; validators: string[]; message: string }
+  ): Promise<void> {
+    const message = `
+✓ Validation Update: ${proposalId}
+
+**State:** ${result.state}
+**Validators:** ${result.validators.join(', ')}
+**Status:** ${result.message}
+
+${result.state === 'persisted' ? '🎉 Pattern persisted to Git!' : ''}
+    `.trim();
+
+    await messageQueue.send('system', proposer, message);
   }
 
   /**

@@ -148,7 +148,9 @@ export enum MessageType {
   PLAN_APPROVAL_REQUEST = "plan_approval_request",
   PLAN_APPROVAL_RESPONSE = "plan_approval_response",
   IDLE_NOTIFICATION = "idle_notification",
-  TASK_COMPLETED = "task_completed"
+  TASK_COMPLETED = "task_completed",
+  VALIDATION_REQUEST = "validation_request",
+  VALIDATION_RESPONSE = "validation_response"
 }
 
 /**
