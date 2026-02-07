@@ -12,6 +12,7 @@
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { registerMemoryResources } from './memory.js';
 
 /**
  * Server initialization placeholder
@@ -28,14 +29,18 @@ async function main() {
     },
     {
       capabilities: {
-        resources: {},  // Phase 2: shared memory, task list
-        tools: {},      // Phase 2: messaging, task ops
-        prompts: {},    // Phase 2: coordination patterns
+        resources: {},  // Memory resources registered below
+        tools: {},      // Phase 2 Plan 3: messaging, task ops
+        prompts: {},    // Phase 2+: coordination patterns
       },
     }
   );
 
-  // Phase 2: Register resources, tools, prompts here
+  // Register memory resources
+  registerMemoryResources(server);
+  console.error('Memory resources registered');
+
+  // Phase 2: Register tools and prompts here
 
   console.error('AI Dev Agents MCP Server starting...');
 
