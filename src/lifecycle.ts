@@ -338,3 +338,113 @@ export function cleanupTeamTool(teamName: string): { success: boolean; message?:
     return { success: false, error: errorMessage };
   }
 }
+
+/**
+ * Get lifecycle management tool definitions (for unified tool handler)
+ */
+export function getLifecycleTools() {
+  return [
+    {
+      name: 'request_teammate_shutdown',
+      description: 'Request a teammate to gracefully shut down. Teammate can approve or reject.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          targetAgentId: { type: 'string', description: 'Agent ID of the teammate to shut down' },
+          reason: { type: 'string', description: 'Optional reason for shutdown request' }
+        },
+        required: ['targetAgentId']
+      }
+    },
+    {
+      name: 'get_team_status',
+      description: 'Get current team status including all teammates and their states',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          teamName: { type: 'string', description: 'Name of the team' }
+        },
+        required: ['teamName']
+      }
+    },
+    {
+      name: 'cleanup_team',
+      description: 'Clean up team resources after all teammates are inactive. Only call from Team Lead.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          teamName: { type: 'string', description: 'Name of the team to clean up' }
+        },
+        required: ['teamName']
+      }
+    }
+  ];
+}
+
+/**
+ * Call lifecycle tool by name (for unified tool handler)
+ */
+export async function callLifecycleTool(name: string, args: any) {
+  switch (name) {
+    case 'request_teammate_shutdown': {
+      const result = requestShutdownTool(args.targetAgentId, args.reason);
+      if (result.success) {
+        return {
+          content: [{
+            type: 'text',
+            text: JSON.stringify({ requestId: result.requestId }, null, 2)
+          }]
+        };
+      } else {
+        throw new Error(result.error);
+      }
+    }
+
+    case 'get_team_status': {
+      const team = teamRegistry.getTeam(args.teamName);
+      if (!team) {
+        throw new Error(`Team not found: ${args.teamName}`);
+      }
+
+      const status = {
+        teamName: team.teamName,
+        description: team.description,
+        leaderId: team.leaderId,
+        createdAt: team.createdAt,
+        updatedAt: team.updatedAt,
+        members: team.members.map(m => ({
+          agentId: m.agentId,
+          name: m.name,
+          agentType: m.agentType,
+          status: m.status,
+          spawnedAt: m.spawnedAt,
+          lastHeartbeat: m.lastHeartbeat
+        }))
+      };
+
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify(status, null, 2)
+        }]
+      };
+    }
+
+    case 'cleanup_team': {
+      const result = cleanupTeamTool(args.teamName);
+      if (result.success) {
+        return {
+          content: [{
+            type: 'text',
+            text: result.message || 'Team cleanup successful'
+          }]
+        };
+      } else {
+        throw new Error(result.error);
+      }
+    }
+
+    default:
+      return null; // Not a lifecycle tool
+  }
+}
