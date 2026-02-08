@@ -91,6 +91,15 @@ export interface SpawnTeammateParams {
 }
 
 /**
+ * File conflict information
+ */
+export interface FileConflict {
+  taskId: string;
+  taskTitle: string;
+  conflictingFiles: string[];
+}
+
+/**
  * Task metadata for extensible properties
  */
 export interface TaskMetadata {
@@ -98,6 +107,8 @@ export interface TaskMetadata {
   tags?: string[];
   dependencies?: string[];
   description?: string;
+  fileOwnership?: string[];  // Files this task modifies
+  conflicts?: string[];      // Task IDs with overlapping file ownership (computed field)
 }
 
 /**
