@@ -150,7 +150,9 @@ export enum MessageType {
   IDLE_NOTIFICATION = "idle_notification",
   TASK_COMPLETED = "task_completed",
   VALIDATION_REQUEST = "validation_request",
-  VALIDATION_RESPONSE = "validation_response"
+  VALIDATION_RESPONSE = "validation_response",
+  CODE_REVIEW_REQUEST = "code_review_request",
+  CODE_REVIEW_RESPONSE = "code_review_response"
 }
 
 /**
@@ -322,6 +324,27 @@ export interface BranchInfo {
   updatedAt: string;
   status: BranchStatus;
   prNumber?: number;         // Optional for Phase 08-03 integration
+}
+
+/**
+ * Review request status types (Phase 8 - Plan 02)
+ */
+export type ReviewRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+/**
+ * Review request for peer code review (Phase 8 - Plan 02)
+ */
+export interface ReviewRequest {
+  requestId: string;
+  taskId: string;
+  requesterId: string;       // Teammate name
+  reviewerId: string;        // Teammate name
+  branchName: string;
+  status: ReviewRequestStatus;
+  requestedAt: string;
+  reviewedAt?: string;
+  comments?: string[];
+  approved: boolean;
 }
 
 // More types will be added in subsequent phases
