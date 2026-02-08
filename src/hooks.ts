@@ -9,6 +9,7 @@ import { HookType, HookResult, HookContext, QualityCheckType } from './types.js'
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { access, constants } from 'fs/promises';
+import { reviewRegistry } from './review.js';
 
 const execAsync = promisify(exec);
 
@@ -169,17 +170,54 @@ class HooksManager {
         return { allowed: true };
       }
 
-      // TODO: Phase 8 will implement actual review tracking
+      // Get task ID
+      const taskId = context.taskId;
+      if (!taskId) {
+        console.error(JSON.stringify({
+          check: 'code_review',
+          result: 'error',
+          reason: 'Task ID missing from context'
+        }));
+        return {
+          allowed: false,
+          reason: 'Task ID required for code review check'
+        };
+      }
+
+      // Get review status from ReviewRegistry
+      const reviewStatus = reviewRegistry.getTaskReviewStatus(taskId);
+
+      // Check minimum approvals
+      const minimumApprovals = context.taskMetadata?.verification?.minimumApprovals || 1;
+      const actualApprovals = reviewStatus.reviewers.length;
+
+      // Check if review requirements met
+      if (!reviewStatus.approved || actualApprovals < minimumApprovals) {
+        console.error(JSON.stringify({
+          check: 'code_review',
+          result: 'failed',
+          taskId,
+          actualApprovals,
+          minimumApprovals,
+          reviewers: reviewStatus.reviewers
+        }));
+
+        return {
+          allowed: false,
+          reason: `Code review required: ${actualApprovals}/${minimumApprovals} approvals`
+        };
+      }
+
       console.error(JSON.stringify({
         check: 'code_review',
         result: 'passed',
-        note: 'Code review check not yet implemented - will be enforced after Phase 8'
+        taskId,
+        actualApprovals,
+        minimumApprovals,
+        reviewers: reviewStatus.reviewers
       }));
 
-      return {
-        allowed: true,
-        reason: 'Code review check not yet implemented - will be enforced after Phase 8'
-      };
+      return { allowed: true };
     } catch (error: any) {
       console.error(JSON.stringify({
         check: 'code_review',
