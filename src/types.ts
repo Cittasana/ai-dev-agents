@@ -305,4 +305,23 @@ export interface HookContext {
  */
 export type QualityCheckType = 'TESTS' | 'GIT_STATUS' | 'TYPE_CHECK' | 'LINT' | 'MERGE_CONFLICTS' | 'CODE_REVIEW' | 'TASK_VERIFICATION' | 'COMMIT_FORMAT';
 
+/**
+ * Branch status types (Phase 8 - Plan 01)
+ */
+export type BranchStatus = 'active' | 'merged' | 'abandoned';
+
+/**
+ * Branch tracking metadata (Phase 8 - Plan 01)
+ */
+export interface BranchInfo {
+  branchName: string;
+  ownerId: string;           // Teammate name
+  ownerAgentId: string;
+  baseBranch: string;
+  createdAt: string;
+  updatedAt: string;
+  status: BranchStatus;
+  prNumber?: number;         // Optional for Phase 08-03 integration
+}
+
 // More types will be added in subsequent phases
