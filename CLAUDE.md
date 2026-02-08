@@ -1926,6 +1926,359 @@ await mcpClient.callTool('send_structured_message', {
 
 ---
 
+## Permission Model
+
+Teammates spawned via Agent Teams automatically inherit permissions from the Team Lead. This ensures consistent security and access control across the team while allowing individual adjustments when needed.
+
+### Inheritance from Team Lead
+
+When a teammate is spawned using the `spawn_teammate` MCP tool, the Claude Code Agent Teams framework automatically applies the following inheritance:
+
+**Permission Mode Inheritance:**
+- Team Lead in delegate mode spawns teammates in default mode (standard orchestration pattern)
+- Team Lead's file access restrictions are inherited by all teammates
+- Team Lead's sandbox settings propagate to spawned teammates
+- All permission enforcement happens at the Claude Code Agent Teams level (not MCP server)
+
+**What Gets Inherited:**
+1. **File Access Restrictions:** If Lead can only access `/src` directory, teammates inherit this restriction
+2. **Sandbox Settings:** Isolated filesystem, network restrictions, etc.
+3. **Tool Access:** Available MCP tools and capabilities
+4. **Working Directory:** Initial working directory context
+
+**Example: Restricted File Access**
+```javascript
+// Team Lead has restricted access to /src directory only
+// Spawns developer teammate
+
+Task({
+  description: "Spawn Developer with inherited permissions",
+  prompt: `You are the Developer for ai-dev-team.
+
+  Focus: Implement features, write tests, commit code
+  File Access: Inherited from Team Lead (/src directory only)
+
+  Use spawn_teammate tool for coordination.`,
+
+  subagent_type: "general-purpose",
+  mode: "default",  // Can write code (unlike Lead's delegate mode)
+  name: "developer-agent"
+});
+
+// Developer inherits Lead's /src-only restriction
+// Attempts to access /docs will be denied by Claude Code framework
+```
+
+### Adjusting Permissions
+
+After spawning, individual teammate permissions can be adjusted through Claude Code settings:
+
+**Method 1: Via Claude Code UI**
+1. Open agent settings for the specific teammate
+2. Navigate to permissions section
+3. Adjust file access restrictions, sandbox settings, or tool access
+4. Changes take effect immediately for active agents
+
+**Method 2: Via settings.json**
+1. Locate teammate's agent configuration in `~/.claude/settings.json`
+2. Update the `permissions` object:
+```json
+{
+  "agents": {
+    "developer-agent": {
+      "permissions": {
+        "fileAccess": {
+          "allowed": ["/src", "/docs"],
+          "denied": ["/secrets"]
+        },
+        "sandbox": false
+      }
+    }
+  }
+}
+```
+3. Restart teammate agent if currently running
+4. Changes persist across sessions
+
+**Common Adjustment Scenarios:**
+- **Grant additional access:** QA agent needs `/tests` directory access for integration tests
+- **Restrict sensitive files:** Prevent non-security teammates from accessing `/config/secrets`
+- **Adjust sandbox:** Grant specific teammate real filesystem access for deployment testing
+- **Modify tool access:** Limit which MCP tools specific teammates can call
+
+### Common Scenarios
+
+**Scenario 1: Restricted File Access**
+
+**Setup:**
+- Team Lead restricted to `/src` directory only
+- Spawns Developer, QA, and Security teammates
+
+**Inherited Behavior:**
+- All teammates initially restricted to `/src` only
+- Attempts to access `/docs`, `/config`, etc. denied
+
+**Adjustment:**
+- Grant QA agent access to `/tests` directory for integration testing
+- Grant Security agent access to `/config` for security audits
+- Developer maintains `/src`-only restriction
+
+**Example adjustment for QA:**
+```bash
+# Via Claude Code CLI
+claude agents update qa-agent --allow-path /tests
+
+# Or edit settings.json
+{
+  "agents": {
+    "qa-agent": {
+      "permissions": {
+        "fileAccess": {
+          "allowed": ["/src", "/tests"]
+        }
+      }
+    }
+  }
+}
+```
+
+**Scenario 2: Delegate Mode Inheritance**
+
+**Setup:**
+- Team Lead runs in delegate mode (coordination only, no code writing)
+- Spawns teammates for implementation work
+
+**Inherited Behavior:**
+- Teammates spawned in default mode (CAN write code)
+- Lead's delegate mode does NOT propagate to teammates
+- Standard orchestration pattern: Lead coordinates, teammates implement
+
+**Why This Works:**
+- Team Lead needs to coordinate but not implement
+- Teammates need to write code, run tests, commit changes
+- Separate permission modes enable proper delegation
+
+**No Adjustment Needed:**
+This is the standard pattern. Lead delegates work, teammates execute.
+
+**Scenario 3: Sandbox Mode**
+
+**Setup:**
+- Team Lead runs in sandbox mode (isolated filesystem)
+- All file operations virtualized
+
+**Inherited Behavior:**
+- Teammates inherit sandbox settings
+- All agents operate in isolated environment
+- Changes to files don't affect real filesystem
+
+**Use Cases:**
+- Testing destructive operations safely
+- Prototyping without side effects
+- Training or demonstration environments
+
+**Adjustment:**
+Grant specific teammate access to real filesystem for deployment:
+```json
+{
+  "agents": {
+    "devops-agent": {
+      "permissions": {
+        "sandbox": false,
+        "fileAccess": {
+          "allowed": ["/deploy", "/config"]
+        }
+      }
+    }
+  }
+}
+```
+
+**Scenario 4: Security-Critical Operations**
+
+**Setup:**
+- Team Lead has full file access (no restrictions)
+- Spawns Security Engineer, Developers, and QA
+
+**Inherited Behavior:**
+- ALL teammates initially have full file access
+- Security Engineer can access sensitive configs
+- Developers can access sensitive files (not ideal)
+
+**Adjustment:**
+Restrict non-security teammates from sensitive files:
+```json
+{
+  "agents": {
+    "developer-agent": {
+      "permissions": {
+        "fileAccess": {
+          "allowed": ["/src", "/tests"],
+          "denied": ["/config/secrets", "/.env", "/keys"]
+        }
+      }
+    },
+    "security-agent": {
+      "permissions": {
+        "fileAccess": {
+          "allowed": ["*"],  // Full access
+          "denied": []
+        }
+      }
+    }
+  }
+}
+```
+
+**Best Practice:**
+- Start with restrictive Team Lead permissions
+- Grant additional access to specific teammates as needed
+- Easier to add permissions than revoke after spawn
+
+### Permission Verification
+
+**Check inherited permissions:**
+```typescript
+// Team Lead checks teammate permissions via Claude Code API
+const teammate = await claudeCode.agents.get('developer-agent');
+
+console.log('Permissions:', teammate.permissions);
+// {
+//   fileAccess: { allowed: ['/src'], denied: [] },
+//   sandbox: false,
+//   tools: ['spawn_teammate', 'send_message', ...]
+// }
+```
+
+**Test file access:**
+```typescript
+// Teammate attempts file access
+try {
+  await fs.readFile('/docs/sensitive.md');
+  console.log('Access granted');
+} catch (error) {
+  console.error('Access denied:', error.message);
+  // Error: Permission denied: /docs/sensitive.md not in allowed paths
+}
+```
+
+### Security Considerations
+
+**Principle of Least Privilege:**
+- Team Lead should start with minimal necessary permissions
+- Teammates inherit these restrictions by default
+- Grant additional access only when required for specific tasks
+
+**Sensitive File Handling:**
+- Never give all teammates access to secrets, API keys, or credentials
+- Use explicit `denied` paths for sensitive files
+- Consider separate security-focused teammate with elevated permissions
+
+**Audit Trail:**
+- All permission changes logged in Claude Code audit log
+- Review teammate file access patterns periodically
+- Revoke unnecessary permissions after tasks complete
+
+**Example: Secure Team Setup**
+```typescript
+// Team Lead with minimal permissions
+Task({
+  description: "Team Lead with restricted permissions",
+  prompt: "Coordinate team work, delegate implementation",
+  mode: "delegate",
+  permissions: {
+    fileAccess: {
+      allowed: ["/src"],
+      denied: ["/config/secrets", "/.env", "/keys"]
+    }
+  }
+});
+
+// All teammates inherit these restrictions
+// Only Security Engineer gets elevated access (adjusted after spawn)
+```
+
+### Troubleshooting Permission Issues
+
+**Problem: Teammate can't access required files**
+
+**Cause:** Inherited restrictive permissions from Team Lead
+
+**Solution:**
+```bash
+# Check current permissions
+claude agents get developer-agent --show-permissions
+
+# Grant additional path access
+claude agents update developer-agent --allow-path /tests
+
+# Verify change
+claude agents get developer-agent --show-permissions
+```
+
+**Problem: Teammate accessing sensitive files**
+
+**Cause:** Team Lead had overly permissive access, teammates inherited it
+
+**Solution:**
+```bash
+# Restrict teammate immediately
+claude agents update developer-agent --deny-path /config/secrets
+
+# Or edit settings.json:
+{
+  "agents": {
+    "developer-agent": {
+      "permissions": {
+        "fileAccess": {
+          "denied": ["/config/secrets", "/.env", "/keys"]
+        }
+      }
+    }
+  }
+}
+```
+
+**Problem: Permission changes not taking effect**
+
+**Cause:** Agent still running with old cached permissions
+
+**Solution:**
+```bash
+# Restart agent to apply new permissions
+claude agents restart developer-agent
+
+# Or stop and manually respawn
+claude agents stop developer-agent
+# Then use spawn_teammate tool to recreate with new permissions
+```
+
+**Problem: Team Lead can't spawn teammates**
+
+**Cause:** Team Lead lacks spawn_teammate tool permission
+
+**Solution:**
+```bash
+# Grant Team Lead spawn permissions
+claude agents update team-lead --allow-tool spawn_teammate
+
+# Verify tools available
+claude agents get team-lead --show-tools
+```
+
+### Best Practices Summary
+
+1. **Start Restrictive:** Team Lead should have minimal necessary permissions
+2. **Inherit by Default:** Let teammates inherit Lead's restrictions
+3. **Adjust Selectively:** Grant additional access only when needed
+4. **Document Changes:** Record why each permission adjustment was made
+5. **Review Regularly:** Audit teammate permissions periodically
+6. **Revoke When Done:** Remove temporary elevated permissions after tasks complete
+7. **Separate Concerns:** Use specialized teammates (Security) for sensitive operations
+8. **Test First:** Verify permission restrictions work as expected before deploying
+
+---
+
 ## References
 
 - **Skill Documentation:** `~/.claude/skills/ai-dev-team/SKILL.md` (Quick-start interface)
