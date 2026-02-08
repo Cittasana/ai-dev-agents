@@ -347,4 +347,26 @@ export interface ReviewRequest {
   approved: boolean;
 }
 
+/**
+ * PR status types (Phase 8 - Plan 03)
+ */
+export type PRStatus = 'open' | 'merged' | 'closed' | 'draft';
+
+/**
+ * Pull request tracking metadata (Phase 8 - Plan 03)
+ */
+export interface PullRequest {
+  prNumber: number;
+  branchName: string;
+  title: string;
+  description: string;
+  authorId: string;          // Teammate name
+  baseBranch: string;
+  status: PRStatus;
+  url: string;
+  createdAt: string;
+  updatedAt: string;
+  reviewRequestIds: string[]; // Links to Phase 08-02 ReviewRequest IDs
+}
+
 // More types will be added in subsequent phases
