@@ -5,7 +5,7 @@
  * Tasks are exposed via MCP resources for agent coordination.
  */
 
-import { Task, TaskMetadata } from './types.js';
+import { Task, TaskMetadata, FileConflict } from './types.js';
 
 class TaskStore {
   private tasks: Map<string, Task> = new Map();
@@ -40,9 +40,44 @@ class TaskStore {
     return tasks;
   }
 
+  detectConflicts(taskId: string): FileConflict[] {
+    const task = this.get(taskId);
+    if (!task?.metadata?.fileOwnership) return [];
+
+    const conflicts: FileConflict[] = [];
+    const myFiles = task.metadata.fileOwnership;
+
+    // Check all other in-progress tasks
+    const activeTasks = this.list({ status: 'in_progress' });
+    for (const other of activeTasks) {
+      if (other.id === taskId) continue;
+      const otherFiles = other.metadata?.fileOwnership || [];
+      const overlap = myFiles.filter(f => otherFiles.includes(f));
+      if (overlap.length > 0) {
+        conflicts.push({
+          taskId: other.id,
+          taskTitle: other.title,
+          conflictingFiles: overlap
+        });
+      }
+    }
+    return conflicts;
+  }
+
   update(id: string, updates: Partial<Task>): Task | undefined {
     const task = this.tasks.get(id);
     if (!task) return undefined;
+
+    // If status changing to 'in_progress', check for file conflicts
+    if (updates.status === 'in_progress' && task.status !== 'in_progress') {
+      const conflicts = this.detectConflicts(id);
+      if (conflicts.length > 0) {
+        const conflictDetails = conflicts.map(c =>
+          `Task "${c.taskTitle}" (${c.taskId}) is already editing: ${c.conflictingFiles.join(', ')}`
+        ).join('\n');
+        throw new Error(`Cannot claim task - file ownership conflicts detected:\n${conflictDetails}`);
+      }
+    }
 
     const updated = { ...task, ...updates, updatedAt: new Date().toISOString() };
     this.tasks.set(id, updated);
