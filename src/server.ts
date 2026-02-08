@@ -22,6 +22,7 @@ import { getMessagingTools, callMessagingTool } from './messaging.js';
 import { getLearningTools, callLearningTool } from './learning.js';
 import { getPlanApprovalTools, callPlanApprovalTool } from './planning.js';
 import { getHooksTools, callHooksTool } from './hooks.js';
+import { getBranchTools, callBranchTool } from './branches.js';
 
 /**
  * Server initialization placeholder
@@ -72,7 +73,7 @@ async function main() {
 
   console.error('Memory and task resources registered');
 
-  // Register unified tool handlers for messages, teams, lifecycle, messaging, learning, plan approval, and hooks
+  // Register unified tool handlers for messages, teams, lifecycle, messaging, learning, plan approval, hooks, and branches
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     const messageTools = getMessageTools();
     const teamTools = getTeamTools();
@@ -81,8 +82,9 @@ async function main() {
     const learningTools = getLearningTools();
     const planApprovalTools = getPlanApprovalTools();
     const hooksTools = getHooksTools();
+    const branchTools = getBranchTools();
     return {
-      tools: [...messageTools, ...teamTools, ...lifecycleTools, ...messagingTools, ...learningTools, ...planApprovalTools, ...hooksTools]
+      tools: [...messageTools, ...teamTools, ...lifecycleTools, ...messagingTools, ...learningTools, ...planApprovalTools, ...hooksTools, ...branchTools]
     };
   });
 
@@ -131,18 +133,24 @@ async function main() {
       return hooksResult;
     }
 
+    // Try branch tools
+    const branchResult = await callBranchTool(name, args);
+    if (branchResult) {
+      return branchResult;
+    }
+
     // Unknown tool
     throw new Error(`Unknown tool: ${name}`);
   });
 
-  console.error('Message, team, lifecycle, messaging, learning, plan approval, and hooks tools registered');
+  console.error('Message, team, lifecycle, messaging, learning, plan approval, hooks, and branch tools registered');
 
   console.error('AI Dev Agents MCP Server starting...');
 
   const transport = new StdioServerTransport();
   await server.connect(transport);
 
-  console.error('MCP Server ready (memory resources, task resources, message tools, team tools, lifecycle tools, messaging tools, learning tools, plan approval tools, hooks tools)');
+  console.error('MCP Server ready (memory resources, task resources, message tools, team tools, lifecycle tools, messaging tools, learning tools, plan approval tools, hooks tools, branch tools)');
 }
 
 // Export shared helpers for teammate access
