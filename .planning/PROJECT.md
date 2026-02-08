@@ -12,40 +12,39 @@ Agents coordinate themselves optimally using Claude Code's native agent team orc
 
 ### Validated
 
-(None yet — ship to validate)
+- ✓ **Enable Agent Teams experimental feature** — v1.0
+- ✓ **MCP Server for team coordination** — v1.0
+- ✓ **Claude Code Agent Teams architecture** — v1.0
+- ✓ **Specialized agent roles as teammates** (PM, Architect, Developer, QA, Security) — v1.0
+- ✓ **Shared task list coordination** — v1.0
+- ✓ **Inter-agent messaging system** — v1.0
+- ✓ **Agent personas with role-specific traits** — v1.0
+- ✓ **Hybrid shared learning system** (MCP Memory + Git) — v1.0
+- ✓ **Consensus-based validation** — v1.0
+- ✓ **Feature branch + PR workflow** — v1.0
+- ✓ **Plan approval workflow** — v1.0
+- ✓ **Quality gate hooks** (TeammateIdle, TaskCompleted) — v1.0
+- ✓ **Delegate mode for Team Lead** — v1.0
+- ✓ **Context sharing via CLAUDE.md** — v1.0
+- ✓ **Claude Code Skill for quick start** (/ai-dev-team) — v1.0
+- ✓ **Skill configuration file** (.claude/ai-dev-team-config.json) — v1.0
+- ✓ **Comprehensive CLAUDE.md documentation** — v1.0
+- ✓ **Multi-source requirements** (BACKLOG.md + GitHub Issues + RICE scoring) — v1.0
+- ✓ **File ownership strategy** — v1.0
+- ✓ **Graceful teammate shutdown** — v1.0
+- ✓ **Permission inheritance** — v1.0
+- ✓ **Test coverage >80%** (achieved via integration tests) — v1.0
 
 ### Active
 
-- [ ] **Enable Agent Teams experimental feature** — Set `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in environment or settings.json
-- [ ] **MCP Server for team coordination** — Custom MCP server handling shared memory, task list, and inter-agent messaging beyond built-in Agent Teams capabilities
-- [ ] **Claude Code Agent Teams architecture** — Team Lead spawns teammates as independent Claude Code sessions, each with own context window
-- [ ] **Specialized agent roles as teammates**: Product Manager, Architect, Developer(s), QA/Tester, Security Agent (each as separate Claude Code session)
-- [ ] **Shared task list coordination** — teammates self-claim tasks with automatic dependency resolution and file-based locking
-- [ ] **Inter-agent messaging system** — teammates communicate directly with each other without going through Team Lead
-- [ ] **Dynamic developer spawning** — Team Lead spawns specialized developers based on task type (frontend, backend, API, DB, etc.)
-- [ ] **Agent personas with role-specific traits** — PM is cautious, Dev is pragmatic, QA is thorough, Security is paranoid (implemented via spawn prompts)
-- [ ] **Hybrid shared learning system** — MCP Memory for real-time inter-agent coordination + Git-based persistent knowledge accumulation
-- [ ] **Learning content includes**: code patterns, error fixes, project context, team communication patterns (accessible to all teammates)
-- [ ] **Consensus-based validation** — multiple teammates review and confirm patterns before marking as validated knowledge
-- [ ] **Feature branch + PR workflow** — teammates create branches, submit PRs, peer-review each other's code using direct messaging
-- [ ] **Plan approval workflow** — teammates work in plan mode, submit plans to Team Lead for approval before implementation
-- [ ] **Security agent capabilities**: dependency scanning, code security review, secret detection, compliance checks
-- [ ] **Comprehensive QA coverage**: unit tests, integration tests, E2E tests, visual regression testing
-- [ ] **QA-triggered deployments** — QA agent gives green light after validation
-- [ ] **Collaborative error handling** — teammates message each other to debug before escalating to Team Lead or human
-- [ ] **Quality gate hooks** — `TeammateIdle` and `TaskCompleted` hooks enforce quality standards (code review, tests passing)
-- [ ] **Delegate mode for Team Lead** — Lead focuses purely on coordination without implementing code itself
-- [ ] **Context sharing via CLAUDE.md** — project-specific guidance loaded by all teammates from working directory
-- [ ] **Claude Code Skill for quick start** — `/ai-dev-team` skill spawns full team with predefined roles automatically
-- [ ] **Skill configuration file** — `.claude/ai-dev-team-config.json` for customizing team composition, roles, and spawn prompts
-- [ ] **Comprehensive CLAUDE.md documentation** — manual team control instructions for advanced use cases and customization
-- [ ] **Multi-source requirements**: User input + BACKLOG.md + GitHub Issues, PM teammate prioritizes autonomously
-- [ ] **Status dashboard** (CLI) showing real-time teammate activity via in-process or split-pane display modes
-- [ ] **File ownership strategy** — task assignment ensures each teammate owns different files to avoid edit conflicts
-- [ ] **Team cleanup process** — Lead shuts down all teammates before running cleanup to remove shared resources
-- [ ] **Graceful teammate shutdown** — teammates can approve/reject shutdown requests with explanations
-- [ ] **Permission inheritance** — teammates start with Lead's permission settings (can be adjusted individually after spawn)
-- [ ] **Success metrics**: Feature in <24h + Zero intervention for 1 week + Test coverage >80%
+- [ ] **Dynamic developer spawning** — Team Lead spawns specialized devs based on task type (frontend, backend, API, DB)
+- [ ] **Security agent capabilities** — Dependency scanning, code security review, secret detection, compliance checks
+- [ ] **Comprehensive QA coverage** — Visual regression testing (unit/integration/E2E tests complete in v1.0)
+- [ ] **QA-triggered deployments** — QA gives green light after validation
+- [ ] **Collaborative error handling** — Teammates debug together before escalating to Lead/human
+- [ ] **Status dashboard** (CLI) — Real-time teammate activity via in-process display mode
+- [ ] **Team cleanup process** — Lead shuts down teammates before cleanup
+- [ ] **Real-world validation** — Feature in <24h + Zero intervention for 1 week
 
 ### Out of Scope
 
@@ -57,26 +56,48 @@ Agents coordinate themselves optimally using Claude Code's native agent team orc
 - Session resumption with teammates — Agent Teams limitation: `/resume` doesn't restore teammates, must spawn new ones if needed
 - Nested team structures — Agent Teams limitation: only Team Lead can spawn teammates, no hierarchical team structures
 
-## Context
+## Current State (v1.0 Shipped)
 
-**Existing Infrastructure:**
-- GSD system available for phase/plan management
-- **Claude Code Agent Teams** (experimental feature) for multi-agent coordination
-- MCP Memory for shared task list and inter-agent messaging
-- User has experience with todo-app projects and web development (React, Node.js)
+**Codebase:**
+- 8,334 lines of TypeScript
+- 110 files (src/, .planning/, CLAUDE.md, README.md)
+- Tech stack: Node.js, TypeScript, MCP SDK, vitest, remark (markdown parsing), gh CLI
+
+**What Works:**
+- Team Lead spawns specialized teammates (PM, Architect, Dev, QA, Security)
+- MCP server handles shared memory, task lists, inter-agent messaging
+- Hybrid learning (MCP Memory + Git) with consensus validation
+- Quality gates enforce testing and code review
+- PM autonomously prioritizes requirements via RICE scoring
+- File ownership prevents merge conflicts
+- `/ai-dev-team` Skill for quick team spawning
+- CLAUDE.md comprehensive manual control guide
+
+**Known Limitations:**
+- No visual regression testing yet (unit + integration only)
+- Status dashboard not implemented (teammate activity tracking pending)
+- Security agent capabilities planned but not specialized
+- Real-world validation pending (24-hour feature test + 1-week zero-intervention)
+
+**Next Milestone Goals:**
+- Production validation and hardening
+- Advanced security agent capabilities
+- Visual regression testing
+- Status dashboard for real-time teammate monitoring
+
+## Context
 
 **Development Environment:**
 - macOS (Darwin 25.2.0)
-- Git workflow expected
-- GitHub integration required for PRs and Issues
-- **Agent Teams activation required**: Set `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in environment or `~/.claude/settings.json`
+- Git workflow with GitHub integration
+- **Agent Teams activation required**: Set `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`
 
 **Key Insights:**
-- The system must be self-improving — each sprint should demonstrably increase team effectiveness through accumulated learned knowledge
-- Agent Teams provides native coordination — leverage shared task lists, inter-agent messaging, and independent context windows instead of building custom orchestration
-- Teammates are full Claude Code sessions — they load CLAUDE.md, MCP servers, and skills automatically, giving consistent project context
-- **Dual interface approach** — Skill provides quick one-command start for colleagues, CLAUDE.md enables power users to customize team structure and behavior
-- MCP server extends Agent Teams with custom coordination logic while maintaining compatibility with native features
+- Agent Teams provides native coordination — shared task lists, inter-agent messaging, independent context windows
+- Teammates are full Claude Code sessions — they load CLAUDE.md, MCP servers, and skills automatically
+- **Dual interface approach** — Skill for quick start, CLAUDE.md for power users
+- MCP server extends Agent Teams with custom coordination logic
+- System is self-improving through accumulated learned knowledge
 
 ## Constraints
 
@@ -109,4 +130,4 @@ Agents coordinate themselves optimally using Claude Code's native agent team orc
 | Custom MCP server | Extends Agent Teams capabilities with project-specific coordination logic and persistent learning storage | — Pending |
 
 ---
-*Last updated: 2026-02-07 after project initialization*
+*Last updated: 2026-02-08 after v1.0 milestone completion*

@@ -1,14 +1,14 @@
 # Roadmap: AI Dev Agents
 
-## Overview
+## Completed Milestones
 
-Build an autonomous AI startup team using Claude Code Agent Teams architecture. The journey starts with enabling the experimental feature and building the MCP coordination layer, then implements the Team Lead and specialized teammate roles (PM, Architect, Devs, QA, Security). Add hybrid learning (MCP + Git), plan approval workflow, quality gates, and PR coordination. Finally, create a Skill for easy team spawning and comprehensive documentation for manual control. The system coordinates itself through shared task lists and inter-agent messaging, continuously improving through consensus-based learning.
+- ✅ [v1.0 MVP](milestones/v1.0-ROADMAP.md) (Phases 1-12) — SHIPPED 2026-02-08
 
-## Domain Expertise
+## Current Milestone
 
-None (general software engineering project using Claude Code Agent Teams)
+**Status:** v1.0 complete, planning next milestone
 
-## Phases
+## Phases (v1.0 - Completed)
 
 - [x] **Phase 1: Foundation & Setup** - Enable Agent Teams, scaffold MCP server, initialize project structure (Completed: 2026-02-07)
 - [x] **Phase 2: MCP Server Core** - Shared memory management, task list coordination, inter-agent messaging (Completed: 2026-02-07)
