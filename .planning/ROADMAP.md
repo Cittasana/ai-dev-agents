@@ -19,7 +19,7 @@ None (general software engineering project using Claude Code Agent Teams)
 - [x] **Phase 7: Quality Gate Hooks** - TeammateIdle and TaskCompleted hooks with enforcement logic (Completed: 2026-02-07)
 - [x] **Phase 8: Feature Branch & PR Workflow** - Branch creation, peer review messaging, merge coordination (Completed: 2026-02-08)
 - [x] **Phase 9: Claude Code Skill** - /ai-dev-team skill with auto-spawn and config file handling (Completed: 2026-02-08)
-- [ ] **Phase 10: CLAUDE.md Documentation** - Manual control instructions, advanced patterns, troubleshooting guide
+- [x] **Phase 10: CLAUDE.md Documentation** - Manual control instructions, advanced patterns, troubleshooting guide (Completed: 2026-02-08)
 - [ ] **Phase 11: Multi-source Requirements** - BACKLOG.md + GitHub Issues integration, PM prioritization
 - [ ] **Phase 12: Integration & Polish** - File ownership strategy, graceful shutdown, end-to-end testing
 
@@ -122,10 +122,10 @@ Plans:
 **Goal**: Write comprehensive CLAUDE.md with manual team control instructions, advanced usage patterns, troubleshooting guide for power users
 **Depends on**: Phase 9
 **Research**: Unlikely (documentation writing)
-**Plans**: TBD
+**Status**: Complete (2026-02-08)
 
 Plans:
-- [ ] (Plans will be defined during phase planning)
+- [x] 10-01: CLAUDE.md Manual Control Documentation ✓
 
 ### Phase 11: Multi-source Requirements
 **Goal**: Integrate BACKLOG.md parsing and GitHub Issues API, enable PM teammate to autonomously prioritize from multiple sources
