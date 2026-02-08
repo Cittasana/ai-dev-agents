@@ -130,12 +130,14 @@ Plans:
 ### Phase 11: Multi-source Requirements
 **Goal**: Integrate BACKLOG.md parsing and GitHub Issues API, enable PM teammate to autonomously prioritize from multiple sources
 **Depends on**: Phase 10
-**Research**: Likely (GitHub API)
+**Research**: Completed (11-RESEARCH.md, PM-ENHANCEMENTS.md)
 **Research topics**: GitHub Issues API (current endpoints), BACKLOG.md parsing patterns, prioritization logic
-**Plans**: TBD
+**Status**: Planning complete
 
 Plans:
-- [ ] (Plans will be defined during phase planning)
+- [ ] 11-01: Requirements Source Integration (remark parser + gh CLI)
+- [ ] 11-02: Prioritization & PM MCP Tools (RICE scoring + 5 tools)
+- [ ] 11-03: PM Role Enhancement (spawn prompt + CLAUDE.md)
 
 ### Phase 12: Integration & Polish
 **Goal**: Implement file ownership strategy to avoid conflicts, graceful teammate shutdown with approval/reject, permission inheritance, comprehensive end-to-end testing
@@ -159,6 +161,6 @@ Plans:
 | 7. Quality Gate Hooks | 2/2 | Complete | 2026-02-07 |
 | 8. Feature Branch & PR Workflow | 3/3 | Complete | 2026-02-08 |
 | 9. Claude Code Skill | 2/2 | Complete | 2026-02-08 |
-| 10. CLAUDE.md Documentation | 0/TBD | Not started | - |
-| 11. Multi-source Requirements | 0/TBD | Not started | - |
+| 10. CLAUDE.md Documentation | 1/1 | Complete | 2026-02-08 |
+| 11. Multi-source Requirements | 0/3 | Planning complete | - |
 | 12. Integration & Polish | 0/TBD | Not started | - |
