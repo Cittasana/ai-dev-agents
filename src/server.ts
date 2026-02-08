@@ -25,6 +25,7 @@ import { getHooksTools, callHooksTool } from './hooks.js';
 import { getBranchTools, callBranchTool } from './branches.js';
 import { getReviewTools, callReviewTool } from './review.js';
 import { getPRTools, callPRTool } from './pr.js';
+import { getRequirementsTools, callRequirementsTool } from './tools/requirements.js';
 
 /**
  * Server initialization placeholder
@@ -75,7 +76,7 @@ async function main() {
 
   console.error('Memory and task resources registered');
 
-  // Register unified tool handlers for messages, teams, lifecycle, messaging, learning, plan approval, hooks, branches, review, and PRs
+  // Register unified tool handlers for messages, teams, lifecycle, messaging, learning, plan approval, hooks, branches, review, PRs, and requirements
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     const messageTools = getMessageTools();
     const teamTools = getTeamTools();
@@ -87,8 +88,9 @@ async function main() {
     const branchTools = getBranchTools();
     const reviewTools = getReviewTools();
     const prTools = getPRTools();
+    const requirementsTools = getRequirementsTools();
     return {
-      tools: [...messageTools, ...teamTools, ...lifecycleTools, ...messagingTools, ...learningTools, ...planApprovalTools, ...hooksTools, ...branchTools, ...reviewTools, ...prTools]
+      tools: [...messageTools, ...teamTools, ...lifecycleTools, ...messagingTools, ...learningTools, ...planApprovalTools, ...hooksTools, ...branchTools, ...reviewTools, ...prTools, ...requirementsTools]
     };
   });
 
@@ -155,18 +157,24 @@ async function main() {
       return prResult;
     }
 
+    // Try requirements tools
+    const requirementsResult = await callRequirementsTool(name, args);
+    if (requirementsResult) {
+      return requirementsResult;
+    }
+
     // Unknown tool
     throw new Error(`Unknown tool: ${name}`);
   });
 
-  console.error('Message, team, lifecycle, messaging, learning, plan approval, hooks, branch, review, and PR tools registered');
+  console.error('Message, team, lifecycle, messaging, learning, plan approval, hooks, branch, review, PR, and requirements tools registered');
 
   console.error('AI Dev Agents MCP Server starting...');
 
   const transport = new StdioServerTransport();
   await server.connect(transport);
 
-  console.error('MCP Server ready (memory resources, task resources, message tools, team tools, lifecycle tools, messaging tools, learning tools, plan approval tools, hooks tools, branch tools, review tools, PR tools)');
+  console.error('MCP Server ready (memory resources, task resources, message tools, team tools, lifecycle tools, messaging tools, learning tools, plan approval tools, hooks tools, branch tools, review tools, PR tools, requirements tools)');
 }
 
 // Export shared helpers for teammate access
