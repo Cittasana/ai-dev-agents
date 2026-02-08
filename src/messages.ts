@@ -1,5 +1,6 @@
 import { Message } from './types.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { taskStore } from './tasks.js';
 
 class MessageQueue {
   private messages: Map<string, Message[]> = new Map(); // agentId -> messages
@@ -91,6 +92,17 @@ export function getMessageTools() {
         },
         required: ['agentId', 'messageId']
       }
+    },
+    {
+      name: 'check_file_conflicts',
+      description: 'Check if a task has file ownership conflicts with in-progress tasks',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          taskId: { type: 'string', description: 'Task ID to check' }
+        },
+        required: ['taskId']
+      }
     }
   ];
 }
@@ -126,6 +138,16 @@ export async function callMessageTool(name: string, args: any) {
         content: [{
           type: 'text',
           text: success ? 'Message marked as read' : 'Message not found'
+        }]
+      };
+    }
+
+    case 'check_file_conflicts': {
+      const conflicts = taskStore.detectConflicts(args.taskId);
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify(conflicts, null, 2)
         }]
       };
     }
