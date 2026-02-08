@@ -1674,6 +1674,258 @@ This format enables:
 
 ---
 
+### PM Requirements Workflow (Phase 11)
+
+**Pattern:** PM autonomously prioritizes requirements from BACKLOG.md and GitHub Issues using RICE scoring and stakeholder simulation.
+
+**Prerequisites:**
+- BACKLOG.md exists in repository root (optional)
+- GitHub repository with Issues enabled (optional)
+- PM teammate spawned with Phase 11 enhancements
+
+**Workflow:**
+
+1. **PM lists all requirements:**
+```typescript
+const result = await mcpClient.callTool('list_requirements', {
+  source: 'all',              // BACKLOG.md + GitHub Issues
+  prioritize: true,           // Apply RICE scoring
+  includeStakeholderScores: true  // Run stakeholder simulation
+});
+```
+
+2. **PM evaluates top requirements with stakeholder simulation:**
+```typescript
+const evaluation = await mcpClient.callTool('evaluate_stakeholder_impact', {
+  requirementId: 'backlog-1',
+  personas: ['end-user', 'admin', 'business-stakeholder']
+});
+
+// Output:
+// Sarah - End User: 5/6 - Addresses usability goal; Solves slow performance pain point
+// Alex - Admin: 2/6 - No strong alignment
+// Jordan - Business: 4/6 - Aligns with analytics priorities
+// Aggregated RICE Impact: 3 (High)
+```
+
+3. **For vague requirements, PM requests clarification using CIRCLES:**
+```typescript
+await mcpClient.callTool('request_requirement_clarification', {
+  requirementId: 'gh-123',
+  questions: [
+    {
+      question: 'What type of notifications? (Email, in-app, push, SMS?)',
+      category: 'what',
+      priority: 'critical'
+    },
+    {
+      question: 'Who receives notifications? (All users, admins, specific segments?)',
+      category: 'who',
+      priority: 'critical',
+      targetRole: 'architect'
+    },
+    {
+      question: 'Real-time or batched delivery?',
+      category: 'how',
+      priority: 'important',
+      targetRole: 'developer'
+    }
+  ]
+});
+
+// PM then sends questions to Team Lead or specific teammates via send_structured_message
+```
+
+4. **PM makes autonomous decisions based on confidence:**
+
+**High confidence (operational, >80%):**
+```typescript
+// PM creates tasks directly without approval
+await mcpClient.callTool('create_task', {
+  subject: 'Implement user authentication',
+  description: 'RICE score: 150 (top priority)\nStakeholder impact: High for end users\nMoSCoW: Must have',
+  metadata: { requirementId: 'backlog-1', riceScore: 150 }
+});
+
+// Notify Team Lead
+await mcpClient.callTool('send_structured_message', {
+  type: 'message',
+  recipient: 'team-lead',
+  summary: 'Created task for top-priority requirement',
+  content: 'Created task for "User authentication" (RICE: 150, confidence: 95%)'
+});
+```
+
+**Medium confidence (prioritization, >70%):**
+```typescript
+// PM proceeds autonomously but documents decision
+await mcpClient.callTool('submit_pm_decision', {
+  decision: 'Prioritize dashboard feature in current sprint',
+  type: 'prioritization',
+  confidence: 0.75,
+  rationale: 'RICE score 120, aligns with 2/3 stakeholder personas, clear requirements',
+  alternatives: [
+    { option: 'Defer to next sprint', risk: 'Business stakeholder expectations not met' }
+  ]
+});
+
+// Decision proceeds without approval, PM notifies Team Lead
+```
+
+**Low confidence (scope, <70%):**
+```typescript
+// PM uses plan approval workflow
+await mcpClient.callTool('submit_plan_approval', {
+  requestId: crypto.randomUUID(),
+  planContent: `# Requirements Prioritization Plan
+
+## Situation
+Reviewed 23 requirements (15 BACKLOG.md + 8 GitHub Issues)
+Top 5 by RICE score identified
+
+## Issue
+"Admin panel redesign" has high RICE score (200) but unclear scope
+Could be 10 days or 100 days based on interpretation
+
+## Recommendation
+Defer to next milestone, schedule scoping session with users first
+
+## Alternatives
+- Option A: Include now, risk timeline overrun
+- Option B: Defer, admin users wait longer
+- Option C: Phase it, but needs user input to phase correctly`,
+  submittedAt: new Date().toISOString()
+});
+
+// Team Lead reviews and approves/rejects
+```
+
+5. **PM monitors task list and responds to questions:**
+```typescript
+// Check inbox for questions from teammates
+const inbox = await mcpClient.callTool('get_inbox', { agentId: 'pm-agent' });
+
+// Respond to clarification requests
+for (const msg of inbox.messages.filter(m => !m.read && m.content.includes('question'))) {
+  await mcpClient.callTool('send_structured_message', {
+    type: 'message',
+    recipient: msg.sender,
+    summary: 'Clarification on requirements',
+    content: 'Based on stakeholder simulation, recommend...'
+  });
+}
+```
+
+**BACKLOG.md Format:**
+
+The PM can parse any markdown format, but structured formats work best:
+
+```markdown
+# Product Backlog
+
+## High Priority
+
+- [HIGH] User authentication with email/password #auth #security
+  - Reach: 100 users/month
+  - Impact: 3 (high - blocks core features)
+  - Confidence: 100%
+  - Effort: 5 days
+- [HIGH] Dashboard with real-time metrics #dashboard #analytics
+  - Reach: 50
+  - Impact: 2
+  - Confidence: 80%
+  - Effort: 8 days
+
+## Medium Priority
+
+- [MEDIUM] Export data to CSV #export #data
+  - Reach: 20
+  - Impact: 1
+  - Confidence: 90%
+  - Effort: 2 days
+
+## Backlog
+
+- Dark mode theme #ui #accessibility
+- Bulk actions on items #ui #productivity
+```
+
+**RICE Metadata:**
+- Reach: Number of users affected per time period
+- Impact: 1=low, 2=medium, 3=high (or use stakeholder simulation)
+- Confidence: 0-1 (100%=1.0, 80%=0.8, 50%=0.5)
+- Effort: Person-days estimate
+
+**Priority Markers:**
+- `[HIGH]`, `[P1]`, `[MUST]` → High priority, MoSCoW: Must
+- `[MEDIUM]`, `[P2]`, `[SHOULD]` → Medium priority, MoSCoW: Should
+- `[LOW]`, `[P3]`, `[COULD]` → Low priority, MoSCoW: Could
+
+**GitHub Issues Integration:**
+
+PM fetches open issues and infers priority from labels:
+- Labels: `priority: high`, `critical`, `urgent`, `p1` → High
+- Labels: `priority: medium`, `important`, `p2` → Medium
+- Default → Low
+
+**Success Metrics:**
+- Autonomous decision rate: Target 60% of prioritization decisions made autonomously
+- Clarification effectiveness: <10% of requirements remain vague after CIRCLES round
+- Stakeholder alignment: >80% of prioritized features align with stakeholder personas
+
+---
+
+**Example: Full PM Workflow**
+
+```typescript
+// 1. PM spawned by Team Lead
+await mcpClient.callTool('spawn_teammate', {
+  teamName: 'ai-dev-team',
+  name: 'pm-agent',
+  role: 'pm'
+});
+
+// 2. PM lists requirements (autonomous)
+const requirements = await mcpClient.callTool('list_requirements', {
+  source: 'all',
+  prioritize: true,
+  includeStakeholderScores: true
+});
+
+// 3. PM evaluates top 3 (autonomous)
+for (const req of requirements.requirements.slice(0, 3)) {
+  const evaluation = await mcpClient.callTool('evaluate_stakeholder_impact', {
+    requirementId: req.id
+  });
+  // Impact score fed into RICE calculation
+}
+
+// 4. PM creates tasks for high-confidence requirements (autonomous)
+await mcpClient.callTool('create_task', {
+  subject: `Implement ${requirements.requirements[0].title}`,
+  description: `RICE: ${requirements.requirements[0].riceScore}, MoSCoW: ${requirements.requirements[0].moscow}`,
+  metadata: { requirementId: requirements.requirements[0].id }
+});
+
+// 5. PM requests clarification for vague requirement (autonomous)
+await mcpClient.callTool('request_requirement_clarification', {
+  requirementId: 'gh-45',
+  questions: [
+    { question: 'What data should be exported?', category: 'what', priority: 'critical' }
+  ]
+});
+
+// 6. PM notifies Team Lead (autonomous)
+await mcpClient.callTool('send_structured_message', {
+  type: 'message',
+  recipient: 'team-lead',
+  summary: 'Prioritized 3 requirements, requested 1 clarification',
+  content: 'Created tasks for top 3 by RICE. Requested clarification on "Export feature" (vague scope).'
+});
+```
+
+---
+
 ## References
 
 - **Skill Documentation:** `~/.claude/skills/ai-dev-team/SKILL.md` (Quick-start interface)
